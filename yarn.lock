@@ -12,12 +12,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@airgap/beacon-types@npm:@ecadlabs/beacon-types@4.9.0-ecad-rc.0":
-  version: 4.9.0-ecad-rc.0
-  resolution: "@ecadlabs/beacon-types@npm:4.9.0-ecad-rc.0"
+"@airgap/beacon-types@npm:@ecadlabs/beacon-types@4.9.0-ecad":
+  version: 4.9.0-ecad
+  resolution: "@ecadlabs/beacon-types@npm:4.9.0-ecad"
   dependencies:
     "@types/chrome": "npm:^0.3.7"
-  checksum: 10c0/513ed24dafc72169dbd0cd29a67f43088fbbea6be167bf17bc2cca5380afa63e4b20db71b359384f528e7db8c3f073fc18d0ed55ee75197389a10e6ffc784670
+  checksum: 10c0/2618e8b60a88d45af3c8369c75c4fb872c655013d6b7427a4ecc258ca8bce419b775a61c596bc475701362608ff305b984d8ec14c26c1a24f671f725d87e2e3c
   languageName: node
   linkType: hard
 
@@ -5350,159 +5350,159 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@taquito/core@npm:^25.2.0-rc0":
-  version: 25.2.0-rc0
-  resolution: "@taquito/core@npm:25.2.0-rc0"
-  checksum: 10c0/076d3372e9e5c3c01f5cdb842c827390331ffe245c119998e8668cfbe5343d0ef2607a749858258b8584c201968dd9d2da6ea4de40a5d12c2029034b4cef6390
+"@taquito/core@npm:^25.2.0":
+  version: 25.2.0
+  resolution: "@taquito/core@npm:25.2.0"
+  checksum: 10c0/76d547b1fcb44eb83e69a4eb0bc4d720085587539468a5a546565c22e02c4668cb3515dce170ebb75c95e0e53cc9ae9508c60841355068b788c8e1878bbcc65d
   languageName: node
   linkType: hard
 
-"@taquito/http-utils@npm:^25.2.0-rc0":
-  version: 25.2.0-rc0
-  resolution: "@taquito/http-utils@npm:25.2.0-rc0"
+"@taquito/http-utils@npm:^25.2.0":
+  version: 25.2.0
+  resolution: "@taquito/http-utils@npm:25.2.0"
   dependencies:
-    "@taquito/core": "npm:^25.2.0-rc0"
-  checksum: 10c0/7ccbaea85174a4cd0d0c89e90e1c1dda335ece09aa4f73e86dcc2fcec0abc30b47e4bcc633eb6ec22f88d36a68a45db0b3e918857d31b719ccbd1ff088a51225
+    "@taquito/core": "npm:^25.2.0"
+  checksum: 10c0/189981c70d190dddc77255637716b408499eb0e918408b3a562af94c746296829beb99111175a8672326ddff327ed1214b5382d1e15b62b0f2fbf73a2c9c7a1d
   languageName: node
   linkType: hard
 
-"@taquito/ledger-signer@npm:25.2.0-rc0":
-  version: 25.2.0-rc0
-  resolution: "@taquito/ledger-signer@npm:25.2.0-rc0"
+"@taquito/ledger-signer@npm:25.2.0":
+  version: 25.2.0
+  resolution: "@taquito/ledger-signer@npm:25.2.0"
   dependencies:
     "@ledgerhq/hw-transport": "npm:^6.36.1"
     "@noble/hashes": "npm:2.4.0"
-    "@taquito/core": "npm:^25.2.0-rc0"
-    "@taquito/utils": "npm:^25.2.0-rc0"
+    "@taquito/core": "npm:^25.2.0"
+    "@taquito/utils": "npm:^25.2.0"
     buffer: "npm:^6.0.3"
-  checksum: 10c0/12ed922beb00abf6ac62defcf275e820273471bdd16ffa3a62c46018e73a78159ab7785829538a87cab121c6a263cfece0ddcec38904b275649ec8c51958de0a
+  checksum: 10c0/51a91859032ea22ecc541634a6eebdfa6132265219db059baf05c441167b324b49b1ffd23ab9fd8d7679da1d08efe5044f47673cad2a582169670ba99fecdf71
   languageName: node
   linkType: hard
 
-"@taquito/local-forging@npm:25.2.0-rc0, @taquito/local-forging@npm:^25.2.0-rc0":
-  version: 25.2.0-rc0
-  resolution: "@taquito/local-forging@npm:25.2.0-rc0"
+"@taquito/local-forging@npm:25.2.0, @taquito/local-forging@npm:^25.2.0":
+  version: 25.2.0
+  resolution: "@taquito/local-forging@npm:25.2.0"
   dependencies:
-    "@taquito/core": "npm:^25.2.0-rc0"
-    "@taquito/rpc": "npm:^25.2.0-rc0"
-    "@taquito/utils": "npm:^25.2.0-rc0"
+    "@taquito/core": "npm:^25.2.0"
+    "@taquito/rpc": "npm:^25.2.0"
+    "@taquito/utils": "npm:^25.2.0"
     bignumber.js: "npm:^10.0.2"
-  checksum: 10c0/91e7fa8079b678f1a7d7bfb2d5a3d0a7830634b04033568e367367b66a208822d3d4de9e6898b968633a80eee53b63335f9b3ba64e2e9120c7f7897405b6efc2
+  checksum: 10c0/8feec059ff4d9d4be8eef1c6a379a442d9a2140499c9a2aaafbd10a18308a2e71997c185eafad499caf9e69f18d98ded5ab09f7c684ae73b73007564ce40fcb2
   languageName: node
   linkType: hard
 
-"@taquito/michel-codec@npm:25.2.0-rc0, @taquito/michel-codec@npm:^25.2.0-rc0":
-  version: 25.2.0-rc0
-  resolution: "@taquito/michel-codec@npm:25.2.0-rc0"
+"@taquito/michel-codec@npm:25.2.0, @taquito/michel-codec@npm:^25.2.0":
+  version: 25.2.0
+  resolution: "@taquito/michel-codec@npm:25.2.0"
   dependencies:
-    "@taquito/core": "npm:^25.2.0-rc0"
-  checksum: 10c0/32250cdf09b4cb1ce5b832be2206da543839ea66924d3fe19dd36d14301163a475f72d94a9c22dd8447e118ad3dd486a4326be7648ba0a9494fa108ce8e311a6
+    "@taquito/core": "npm:^25.2.0"
+  checksum: 10c0/04ca9c53a3944da3b8868249d11d1794cd85ac0eb6e08bed812b9962541a4ee5e77fc114f89154bc48653e80ef3815e0052f14750f55f4ed671cb557a4bb587b
   languageName: node
   linkType: hard
 
-"@taquito/michelson-encoder@npm:25.2.0-rc0, @taquito/michelson-encoder@npm:^25.2.0-rc0":
-  version: 25.2.0-rc0
-  resolution: "@taquito/michelson-encoder@npm:25.2.0-rc0"
+"@taquito/michelson-encoder@npm:25.2.0, @taquito/michelson-encoder@npm:^25.2.0":
+  version: 25.2.0
+  resolution: "@taquito/michelson-encoder@npm:25.2.0"
   dependencies:
-    "@taquito/core": "npm:^25.2.0-rc0"
-    "@taquito/rpc": "npm:^25.2.0-rc0"
-    "@taquito/signer": "npm:^25.2.0-rc0"
-    "@taquito/utils": "npm:^25.2.0-rc0"
+    "@taquito/core": "npm:^25.2.0"
+    "@taquito/rpc": "npm:^25.2.0"
+    "@taquito/signer": "npm:^25.2.0"
+    "@taquito/utils": "npm:^25.2.0"
     bignumber.js: "npm:^10.0.2"
     fast-json-stable-stringify: "npm:^2.1.0"
-  checksum: 10c0/ae9cc8fe74b36378518f7d34297013513a06fc7e80f8c9a7885d6d6f04c84a65580c98995aac71a4e4dfda90ae20b912b6247d726e85b73bd6d0471aef5fc79b
+  checksum: 10c0/e58be0a48f858879872ad6ff9c3f9719594f894b3e7724c1a6ac94f3f73ca61ca2abafa99909c00bd9235e6574a331444000c59e5ffaaa3ef942d82e2ef55c09
   languageName: node
   linkType: hard
 
-"@taquito/rpc@npm:25.2.0-rc0, @taquito/rpc@npm:^25.2.0-rc0":
-  version: 25.2.0-rc0
-  resolution: "@taquito/rpc@npm:25.2.0-rc0"
+"@taquito/rpc@npm:25.2.0, @taquito/rpc@npm:^25.2.0":
+  version: 25.2.0
+  resolution: "@taquito/rpc@npm:25.2.0"
   dependencies:
-    "@taquito/core": "npm:^25.2.0-rc0"
-    "@taquito/http-utils": "npm:^25.2.0-rc0"
-    "@taquito/utils": "npm:^25.2.0-rc0"
+    "@taquito/core": "npm:^25.2.0"
+    "@taquito/http-utils": "npm:^25.2.0"
+    "@taquito/utils": "npm:^25.2.0"
     bignumber.js: "npm:^10.0.2"
-  checksum: 10c0/d8d0a12fe16404c6d9cfe85024c6056c4d865a668cb7f69d724e31c2caf764d216d1e1c996bfe41a941ab43f47639413f3c2230bb5dda51d4dbd8471e54e834b
+  checksum: 10c0/5bb531a06cb63466767ba3f63bb8be30ffcf0a13a0eb8c09dfdaa2ea28541ed0122f0f5527127e3fe82bc1e72069c79a04d1bee84dcffc3dd7b0fe909fa7cf3a
   languageName: node
   linkType: hard
 
-"@taquito/signer@npm:25.2.0-rc0, @taquito/signer@npm:^25.2.0-rc0":
-  version: 25.2.0-rc0
-  resolution: "@taquito/signer@npm:25.2.0-rc0"
+"@taquito/signer@npm:25.2.0, @taquito/signer@npm:^25.2.0":
+  version: 25.2.0
+  resolution: "@taquito/signer@npm:25.2.0"
   dependencies:
     "@noble/curves": "npm:2.4.0"
     "@noble/hashes": "npm:2.4.0"
     "@noble/post-quantum": "npm:0.7.1"
     "@scure/bip39": "npm:2.4.0"
     "@stablelib/nacl": "npm:^2.0.1"
-    "@taquito/core": "npm:^25.2.0-rc0"
-    "@taquito/utils": "npm:^25.2.0-rc0"
+    "@taquito/core": "npm:^25.2.0"
+    "@taquito/utils": "npm:^25.2.0"
     "@types/bn.js": "npm:^5.2.0"
     bn.js: "npm:^5.2.5"
-  checksum: 10c0/f2061c3c10fc4ec14bb54c92678a06e815904ba6d4d49affc483df50b2779080438d487e35484ebe35e7d649e6ddbe461e2171ec6f04af7fcbdd00d0b87579ba
+  checksum: 10c0/1cea15924b8b31ec6cd8f5363cb8783f807c8693c96132fc9a0b1b543effbfc47666fb9b4271b1c209276383d42a521f686b61c2edee9579454b37e15575950e
   languageName: node
   linkType: hard
 
-"@taquito/taquito@npm:25.2.0-rc0, @taquito/taquito@npm:^25.2.0-rc0":
-  version: 25.2.0-rc0
-  resolution: "@taquito/taquito@npm:25.2.0-rc0"
+"@taquito/taquito@npm:25.2.0, @taquito/taquito@npm:^25.2.0":
+  version: 25.2.0
+  resolution: "@taquito/taquito@npm:25.2.0"
   dependencies:
     "@noble/hashes": "npm:2.4.0"
-    "@taquito/core": "npm:^25.2.0-rc0"
-    "@taquito/http-utils": "npm:^25.2.0-rc0"
-    "@taquito/local-forging": "npm:^25.2.0-rc0"
-    "@taquito/michel-codec": "npm:^25.2.0-rc0"
-    "@taquito/michelson-encoder": "npm:^25.2.0-rc0"
-    "@taquito/rpc": "npm:^25.2.0-rc0"
-    "@taquito/signer": "npm:^25.2.0-rc0"
-    "@taquito/utils": "npm:^25.2.0-rc0"
+    "@taquito/core": "npm:^25.2.0"
+    "@taquito/http-utils": "npm:^25.2.0"
+    "@taquito/local-forging": "npm:^25.2.0"
+    "@taquito/michel-codec": "npm:^25.2.0"
+    "@taquito/michelson-encoder": "npm:^25.2.0"
+    "@taquito/rpc": "npm:^25.2.0"
+    "@taquito/signer": "npm:^25.2.0"
+    "@taquito/utils": "npm:^25.2.0"
     bignumber.js: "npm:^10.0.2"
     rxjs: "npm:^7.8.2"
-  checksum: 10c0/769e6f72fcd801c2e25e7a5556fb2c3b5e31ca790bddf8a7ea84a4930e4a44502c8f4515e053db228d648fe2bbeba565fe4dd3bdd0e0eb2edb6121f2699ecf18
+  checksum: 10c0/d67dfc6563b0343a25f6a8fe7af1dd345f79fba771d82e9afd1dafb3ff801179b108712f94a8e6015a7cedd773dab6201c76ecdad2e1cdd3f5e24215b0be7d8f
   languageName: node
   linkType: hard
 
-"@taquito/tzip12@npm:25.2.0-rc0":
-  version: 25.2.0-rc0
-  resolution: "@taquito/tzip12@npm:25.2.0-rc0"
+"@taquito/tzip12@npm:25.2.0":
+  version: 25.2.0
+  resolution: "@taquito/tzip12@npm:25.2.0"
   dependencies:
-    "@taquito/core": "npm:^25.2.0-rc0"
-    "@taquito/michelson-encoder": "npm:^25.2.0-rc0"
-    "@taquito/taquito": "npm:^25.2.0-rc0"
-    "@taquito/tzip16": "npm:^25.2.0-rc0"
-    "@taquito/utils": "npm:^25.2.0-rc0"
+    "@taquito/core": "npm:^25.2.0"
+    "@taquito/michelson-encoder": "npm:^25.2.0"
+    "@taquito/taquito": "npm:^25.2.0"
+    "@taquito/tzip16": "npm:^25.2.0"
+    "@taquito/utils": "npm:^25.2.0"
     bignumber.js: "npm:^10.0.2"
-  checksum: 10c0/3208785b37412c8078408e1787c17f9222bf15a460a517f973232a0094f2c3507a4977a39746aa927eb0cdbdd94ac9e892a6d9c954b8996f7ad1458b1ba87cab
+  checksum: 10c0/d08005b19a2c75b98164d1a728f57bd3f1c0acb58325a8303444f5d3b4c3032e070a8ca53546b198414e9cd5bf5699f1c0b3752155811801b1e5d4a536b15149
   languageName: node
   linkType: hard
 
-"@taquito/tzip16@npm:25.2.0-rc0, @taquito/tzip16@npm:^25.2.0-rc0":
-  version: 25.2.0-rc0
-  resolution: "@taquito/tzip16@npm:25.2.0-rc0"
+"@taquito/tzip16@npm:25.2.0, @taquito/tzip16@npm:^25.2.0":
+  version: 25.2.0
+  resolution: "@taquito/tzip16@npm:25.2.0"
   dependencies:
-    "@taquito/core": "npm:^25.2.0-rc0"
-    "@taquito/http-utils": "npm:^25.2.0-rc0"
-    "@taquito/michelson-encoder": "npm:^25.2.0-rc0"
-    "@taquito/rpc": "npm:^25.2.0-rc0"
-    "@taquito/taquito": "npm:^25.2.0-rc0"
-    "@taquito/utils": "npm:^25.2.0-rc0"
+    "@taquito/core": "npm:^25.2.0"
+    "@taquito/http-utils": "npm:^25.2.0"
+    "@taquito/michelson-encoder": "npm:^25.2.0"
+    "@taquito/rpc": "npm:^25.2.0"
+    "@taquito/taquito": "npm:^25.2.0"
+    "@taquito/utils": "npm:^25.2.0"
     bignumber.js: "npm:^10.0.2"
     crypto-js: "npm:^4.2.0"
-  checksum: 10c0/ddf5e2eb917efdfa8371d4160cd5fc88cbf1b179b7dc6b5c1ebe0471831d3b5791e3b2c1293f84547b849b99461a10e2ea65a76f6195c4d6641c549a6885d959
+  checksum: 10c0/a41a4bb24221c627dec7cd35d03cbf10a7be69d96ca4439a8a2ee4125f7996bbbcf7be8165b8fffe9c06c4af61da1c8bde4b5f8f57d343708e56d0ec6dd3e579
   languageName: node
   linkType: hard
 
-"@taquito/utils@npm:25.2.0-rc0, @taquito/utils@npm:^25.2.0-rc0":
-  version: 25.2.0-rc0
-  resolution: "@taquito/utils@npm:25.2.0-rc0"
+"@taquito/utils@npm:25.2.0, @taquito/utils@npm:^25.2.0":
+  version: 25.2.0
+  resolution: "@taquito/utils@npm:25.2.0"
   dependencies:
     "@noble/curves": "npm:2.4.0"
     "@noble/hashes": "npm:2.4.0"
     "@noble/post-quantum": "npm:0.7.1"
-    "@taquito/core": "npm:^25.2.0-rc0"
+    "@taquito/core": "npm:^25.2.0"
     bignumber.js: "npm:^10.0.2"
     bs58check: "npm:^4.0.0"
-  checksum: 10c0/bcd434f9f9bbb103d6424f3d5998865b85dcb8d07ea27b055ca98f5173faaccb11b1a05ddba9599318e0cc94d00b354ce8897b7fcf851da46e652b30795e8eab
+  checksum: 10c0/f9f22a07f14e6652bddbb59e59a19799d0b1b6ce2f29f35615a3e96082760d1e05cf0eaa2a2d98c802646f2076b51eb0c661290530d752d8582ff333e2358548
   languageName: node
   linkType: hard
 
@@ -17654,7 +17654,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "temple-wallet@workspace:."
   dependencies:
-    "@airgap/beacon-types": "npm:@ecadlabs/beacon-types@4.9.0-ecad-rc.0"
+    "@airgap/beacon-types": "npm:@ecadlabs/beacon-types@4.9.0-ecad"
     "@apollo/client": "npm:^3.7.2"
     "@babel/core": "npm:^7.29.0"
     "@babel/preset-env": "npm:^7.29.2"
@@ -17687,16 +17687,16 @@ __metadata:
     "@svgr/webpack": "npm:^8"
     "@tailwindcss/postcss": "npm:^4.3.3"
     "@tanstack/react-virtual": "npm:^3.14.13"
-    "@taquito/ledger-signer": "npm:25.2.0-rc0"
-    "@taquito/local-forging": "npm:25.2.0-rc0"
-    "@taquito/michel-codec": "npm:25.2.0-rc0"
-    "@taquito/michelson-encoder": "npm:25.2.0-rc0"
-    "@taquito/rpc": "npm:25.2.0-rc0"
-    "@taquito/signer": "npm:25.2.0-rc0"
-    "@taquito/taquito": "npm:25.2.0-rc0"
-    "@taquito/tzip12": "npm:25.2.0-rc0"
-    "@taquito/tzip16": "npm:25.2.0-rc0"
-    "@taquito/utils": "npm:25.2.0-rc0"
+    "@taquito/ledger-signer": "npm:25.2.0"
+    "@taquito/local-forging": "npm:25.2.0"
+    "@taquito/michel-codec": "npm:25.2.0"
+    "@taquito/michelson-encoder": "npm:25.2.0"
+    "@taquito/rpc": "npm:25.2.0"
+    "@taquito/signer": "npm:25.2.0"
+    "@taquito/taquito": "npm:25.2.0"
+    "@taquito/tzip12": "npm:25.2.0"
+    "@taquito/tzip16": "npm:25.2.0"
+    "@taquito/utils": "npm:25.2.0"
     "@temple-wallet/dapp": "npm:^12.0.0"
     "@temple-wallet/everstake-wallet-sdk": "npm:^5.0.1"
     "@temple-wallet/extension-ads": "npm:22.1.1"
