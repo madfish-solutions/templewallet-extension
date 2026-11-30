@@ -127,7 +127,7 @@ const isYouTubePage = (locationHref: string) => {
 const NATIVE_AD_DIMENSIONS = {
   width: 200,
   height: 16,
-  maxContainerWidth: 1200,
+  maxContainerWidth: 2000,
   maxContainerHeight: 200
 };
 
@@ -204,12 +204,12 @@ const bannerAdsMetaBase: (AdMetadata | false)[] = [
   bitmediaBanner(EnvVars.BITMEDIA_728_90_PLACEMENT_ID, 728, 90, 1200, 200),
   bitmediaBanner(EnvVars.BITMEDIA_300_600_PLACEMENT_ID, 300, 600, 500, 800),
   bitmediaBanner(EnvVars.BITMEDIA_160_600_PLACEMENT_ID, 160, 600, 360, 800),
-  bitmediaBanner(EnvVars.BITMEDIA_336_280_PLACEMENT_ID, 336, 280, 446, 380),
-  bitmediaBanner(EnvVars.BITMEDIA_300_250_PLACEMENT_ID, 300, 250, 400, 350),
+  bitmediaBanner(EnvVars.BITMEDIA_336_280_PLACEMENT_ID, 336, 280, 450, 380),
+  bitmediaBanner(EnvVars.BITMEDIA_300_250_PLACEMENT_ID, 300, 250, 450, 350),
   bitmediaBanner(EnvVars.BITMEDIA_250_250_PLACEMENT_ID, 250, 250, 450, 450),
-  bitmediaBanner(EnvVars.BITMEDIA_320_100_PLACEMENT_ID, 320, 100, 420, 200),
-  bitmediaBanner(EnvVars.BITMEDIA_300_100_PLACEMENT_ID, 300, 100, 400, 200),
-  bitmediaBanner(EnvVars.BITMEDIA_320_50_PLACEMENT_ID, 320, 50, 420, 130),
+  bitmediaBanner(EnvVars.BITMEDIA_320_100_PLACEMENT_ID, 320, 100, 450, 200),
+  bitmediaBanner(EnvVars.BITMEDIA_300_100_PLACEMENT_ID, 300, 100, 450, 200),
+  bitmediaBanner(EnvVars.BITMEDIA_320_50_PLACEMENT_ID, 320, 50, 450, 130),
   bitmediaBanner(EnvVars.BITMEDIA_468_60_PLACEMENT_ID, 468, 60, 900, 89),
   bitmediaBanner(EnvVars.BITMEDIA_468_90_PLACEMENT_ID, 468, 90, 900, 150),
   bitmediaBanner(EnvVars.BITMEDIA_125_125_PLACEMENT_ID, 125, 125, 179, 149),
@@ -221,9 +221,9 @@ const bannerAdsMetaBase: (AdMetadata | false)[] = [
   bitmediaBanner(EnvVars.BITMEDIA_320_1200_PLACEMENT_ID, 320, 1200, 420, 1400),
 
   hypelabBanner(EnvVars.HYPELAB_WIDE_PLACEMENT_SLUG, 728, 90, 1200, 200),
-  hypelabBanner(EnvVars.HYPELAB_HIGH_PLACEMENT_SLUG, 300, 250, 400, 350),
-  hypelabBanner(EnvVars.HYPELAB_EXTERNAL_MEDIUM_PLACEMENT_SLUG, 320, 100, 420, 200),
-  hypelabBanner(EnvVars.HYPELAB_EXTERNAL_SMALL_PLACEMENT_SLUG, 320, 50, 420, 130),
+  hypelabBanner(EnvVars.HYPELAB_HIGH_PLACEMENT_SLUG, 300, 250, 450, 350),
+  hypelabBanner(EnvVars.HYPELAB_EXTERNAL_MEDIUM_PLACEMENT_SLUG, 320, 100, 450, 200),
+  hypelabBanner(EnvVars.HYPELAB_EXTERNAL_SMALL_PLACEMENT_SLUG, 320, 50, 450, 130),
 
   EnvVars.USE_ADS_STUBS && {
     source: {

@@ -11,6 +11,8 @@
 dextools.io##.ad-banner
 dextools.io##.banner-content
 
+tronscan.org##[data-testid="ad-banner"] > :first-child
+
 etherscan.io,bscscan.com,polygonscan.com,arbiscan.io,basescan.org,snowtrace.io,solscan.io,dextools.io##.sevioads
 etherscan.io,bscscan.com,polygonscan.com,arbiscan.io,basescan.org,snowtrace.io,solscan.io###ad-container
 etherscan.io,bscscan.com,polygonscan.com,arbiscan.io,basescan.org,snowtrace.io,solscan.io##ins[data-revive-id]
@@ -20,22 +22,33 @@ tzkt.io##.app-searchbar + div
 tzkt.io##.v-banner__content
 tzkt.io##.v-navigation-drawer__content iframe[src^='https://ads.tzkt.io']
 
-cointelegraph.com,theblock.co,coinmarketcap.com,coingecko.com,dexscreener.com##a[rel~='sponsored'] img
-cointelegraph.com##[class*='promo-banner' i]
-
+theblock.co,coinmarketcap.com,coingecko.com##a[rel~='sponsored'] img
 theblock.co##[class*='sponsor-banner' i]
+
+cointelegraph.com##[class*='promo-banner' i]
+cointelegraph.com##[data-testid="ad-banner--skyscraper"] > div
+cointelegraph.com##[data-testid="ad-banner--index"] > div
+
+dexscreener.com##div:has(> a > iframe[src^="https://static.dexscreen.com/bc-game/"])
+dexscreener.com##div:has(> a > iframe[src^="https://static.dexscreen.com/shuffle/"])
+dexscreener.com##div:has(> a > iframe[src^="https://static.dexscreen.com/rainbet/"])
 
 coinmarketcap.com##[data-role*='banner-ad' i]
 coinmarketcap.com##.cmc-sponsor-wrapper
 coinmarketcap.com###homepage-highlight-banner-desktop
+coinmarketcap.com###cdp-between-markets-banner
 
 coingecko.com##tr[data-ads-target="banner"]:not(tr[data-ads-target="banner"] ~ tr) > td[colspan] > div
 coingecko.com###sponsored-search-desktop
 coingecko.com##[data-ads-paywall-unit="popular_coin"]
 
+geckoterminal.com##a[href^="https://kev.geckad.com/r?"]
+geckoterminal.com###mrec-ad
+
 cryptorank.io##.filled-color-banner
 
 publish0x.com##iframe[data-aa="2308443"]
+poocoin.app##iframe[data-aa="1604690"]
 
 dexview.com##iframe[data-aa="2177768"]
 dexview.com##hype-banner
@@ -69,3 +82,4 @@ dexview.com##hype-banner
 #~#[data-module-name='Coin-Community'] [data-google-query-id]
 #~#main [data-ads-target='banner'] [data-google-query-id]
 #~##sky
+coinmarketcap.com#~##cdp-between-markets-banner-disclaimer
