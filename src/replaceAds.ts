@@ -23,6 +23,7 @@ import { IS_DEV_ENV, IS_MISES_BROWSER } from 'lib/env';
 import { fetchFromStorage, putToStorage } from 'lib/storage';
 
 import { getRulesFromContentScript, clearRulesCache } from './content-scripts/replace-ads';
+import { replaceFeedAds, restoreFeedAds } from './content-scripts/replace-ads/feed-ads';
 import {
   AdsScanRequest,
   AdsScanScheduler,
@@ -30,11 +31,9 @@ import {
   getPublisherMutationRoots,
   publisherMutationDelay
 } from './content-scripts/replace-ads/scan-scheduler';
-import { isXAdsHost, replaceXAds, restoreXAds, X_ADS_DOMAINS } from './content-scripts/replace-ads/x-ads';
+import { getWebsiteAdsRoute } from './content-scripts/replace-ads/website-ads-routes';
 
-const DEDICATED_AD_DOMAINS = ['youtube.com', CHATGPT_DOMAIN, ...X_ADS_DOMAINS];
-const hasDedicatedAds = (hostname: string): boolean =>
-  DEDICATED_AD_DOMAINS.some(domain => hostname === domain || hostname.endsWith(`.${domain}`));
+const websiteAdsRoute = getWebsiteAdsRoute(window.location.hostname);
 
 const INJECTED_PIXEL_ID = 'twa-injected-pixel';
 const INJECTED_PIXEL_STYLE =
@@ -90,14 +89,14 @@ const stopAdsActionTriggers = () => {
   documentObserver = undefined;
   if (routeInterval) clearInterval(routeInterval);
   routeInterval = undefined;
-  restoreXAds();
+  restoreFeedAds();
 };
 
 const requestRouteScan = () => {
   if (window.location.href !== observedRouteKey) {
     observedRouteKey = window.location.href;
     activeAdsModule?.restoreWebsiteAds();
-    restoreXAds();
+    restoreFeedAds();
     clearRulesCache();
   }
   if (window.location.href !== routeKey) scheduler?.request(undefined, 0);
@@ -162,7 +161,7 @@ const updateAdsActionTriggers = () => {
           'data-google-query-id',
           'data-module-name',
           'data-ads-target',
-          ...(isXAdsHost(window.location.hostname) ? ['data-testid', 'data-href'] : [])
+          ...(websiteAdsRoute.type === 'feed' ? websiteAdsRoute.options.observedAttributes : [])
         ]
       });
       // Content scripts use an isolated world; a history wrapper cannot observe page-world calls.
@@ -195,7 +194,7 @@ const startAdsReplacement = () => {
     ) {
       updateAdsActionTriggers();
     } else if (AD_SELECTORS_STORAGE_KEY in changes) {
-      if (hasDedicatedAds(window.location.hostname)) return;
+      if (websiteAdsRoute.type !== 'generic') return;
       const { oldValue, newValue } = changes[AD_SELECTORS_STORAGE_KEY];
       if (getSelectorRevision(oldValue) === getSelectorRevision(newValue)) return;
       ++selectorGeneration;
@@ -261,7 +260,7 @@ const scanAds = async (request: AdsScanRequest, scanGeneration: number) => {
     observedRouteKey = href;
     clearRulesCache();
     adsModule.restoreWebsiteAds();
-    restoreXAds();
+    restoreFeedAds();
     if (websiteAdsEnabled) adsModule.configureWebsiteAdsLifecycle(root => scheduler?.request(root));
     request = {};
   }
@@ -331,16 +330,15 @@ const replaceWebsiteAds = async (request: AdsScanRequest, scanGeneration: number
       return;
     }
 
-    const { hostname } = window.location;
-    if (isXAdsHost(hostname)) {
-      adsActionsResult = await replaceXAds(adsModule, href);
+    if (websiteAdsRoute.type === 'feed') {
+      adsActionsResult = await replaceFeedAds(websiteAdsRoute.options, executeAdsActions, href);
     } else if (isYoutubeHomePage()) {
       adsActionsResult = await startYoutubeHomeAdsFlow();
     } else if (isYoutubeSearchPage()) {
       adsActionsResult = await startYoutubeSearchAdsFlow();
     } else if (isYoutubeWatchPage()) {
       adsActionsResult = await startYoutubeWatchAdsFlow();
-    } else if (!hasDedicatedAds(hostname)) {
+    } else if (websiteAdsRoute.type === 'generic') {
       const adsRules = await getRulesFromContentScript(window.location);
 
       if (!scanIsCurrent(scanGeneration, href)) return;

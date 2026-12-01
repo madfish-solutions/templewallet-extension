@@ -71,6 +71,8 @@ dexview.com##hype-banner
 @@||chatgpt.com^$document
 @@||x.com^$document
 @@||twitter.com^$document
+@@|https://reddit.com/$document
+@@|https://www.reddit.com/$document
 
 ! Blacklisted selectors
 ! Use #~# to protect matching elements, their ancestors, and their descendants.
