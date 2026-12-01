@@ -162,7 +162,7 @@ const updateAdsActionTriggers = () => {
           'data-google-query-id',
           'data-module-name',
           'data-ads-target',
-          ...(isXAdsHost(window.location.hostname) ? ['data-testid'] : [])
+          ...(isXAdsHost(window.location.hostname) ? ['data-testid', 'data-href'] : [])
         ]
       });
       // Content scripts use an isolated world; a history wrapper cannot observe page-world calls.
