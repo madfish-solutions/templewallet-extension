@@ -37,6 +37,7 @@ coinmarketcap.com##[data-role*='banner-ad' i]
 coinmarketcap.com##.cmc-sponsor-wrapper
 coinmarketcap.com###homepage-highlight-banner-desktop
 coinmarketcap.com###cdp-between-markets-banner
+coinmarketcap.com#@#.ad-disclaimer
 
 coingecko.com##tr[data-ads-target="banner"]:not(tr[data-ads-target="banner"] ~ tr) > td[colspan] > div
 coingecko.com###sponsored-search-desktop
