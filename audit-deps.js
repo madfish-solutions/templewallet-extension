@@ -4,7 +4,12 @@ const { exec } = require('child_process');
   'GHSA-mh99-v99m-4gvg',
   'Only legacy brace-expansion v1/v2 instances used by build tooling remain; v5 is pinned to the patched release.'
 ] */
-const ignoredAdvisories = new Map([]);
+const ignoredAdvisories = new Map([
+  [
+    'GHSA-ghv9-86vm-4v8m',
+    'cross-spawn is used only by build tooling and the issue is Windows-specific; patched 7.1.x is still under the 7-day npm age gate.'
+  ]
+]);
 
 const formatAdvisory = advisory => {
   const details = Object.entries(advisory.children).map(([name, value]) => {
