@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { RefObject, useEffect, useMemo, useRef, useState } from 'react';
 
 import { LiFiStep } from '@lifi/sdk';
 import BigNumber from 'bignumber.js';
 
+import { openEvmGasOnRamp } from 'app/hooks/use-evm-gas-on-ramp';
 import { Route3EvmRoute, getCommonStepProps, isLifiStep } from 'app/pages/Swap/form/interfaces';
 import { toastError } from 'app/toaster';
 import { getEvmStepTransaction } from 'lib/apis/temple/endpoints/evm';
@@ -19,7 +20,7 @@ export function usePrefetchEvmStepTransactions(args: {
   actionsInitialized: boolean;
   steps: LiFiStep[] | Route3EvmRoute[];
   senderAddress?: string;
-  cancelledRef: React.MutableRefObject<boolean>;
+  cancelledRef: RefObject<boolean>;
 }) {
   const { opened, actionsInitialized, steps, senderAddress, cancelledRef } = args;
   const stableSteps = useMemoWithCompare(() => steps, [steps]);
@@ -29,14 +30,18 @@ export function usePrefetchEvmStepTransactions(args: {
 
   const [prefetchedStepsByIndex, setPrefetchedStepsByIndex] = useState<Record<number, LiFiStep | Route3EvmRoute>>({});
   const [progressionBlocked, setProgressionBlocked] = useState(false);
+  const [prevOpened, setPrevOpened] = useState(opened);
+  if (prevOpened !== opened) {
+    setPrevOpened(opened);
+    setPrefetchedStepsByIndex({});
+    setProgressionBlocked(false);
+  }
 
   const prefetchErrorHandledRef = useRef(false);
   const shownInsufficientGasRef = useRef(false);
   const inflightByKeyRef = useRef<Record<string, Promise<LiFiStep | Route3EvmRoute | null> | undefined>>({});
 
   useEffect(() => {
-    setPrefetchedStepsByIndex({});
-    setProgressionBlocked(false);
     prefetchErrorHandledRef.current = false;
     shownInsufficientGasRef.current = false;
   }, [opened]);
@@ -120,10 +125,11 @@ export function usePrefetchEvmStepTransactions(args: {
 
     const isAborted = () => isCancelled || cancelledRef.current || !opened;
 
-    const blockProgression = (chainName: string) => {
+    const blockProgression = (chainId: number, chainName: string) => {
       shownInsufficientGasRef.current = true;
       setProgressionBlocked(true);
       toastError(t('insufficientGasBalanceOnChain', chainName));
+      openEvmGasOnRamp(chainId);
     };
 
     const previousStepsProvideFromAmount = (index: number, step: LiFiStep | Route3EvmRoute) =>
@@ -184,17 +190,17 @@ export function usePrefetchEvmStepTransactions(args: {
 
             if (previousStepsProvideFromAmount(i, step)) {
               if (balanceTokens.lt(feeTokens)) {
-                blockProgression(chainName);
+                blockProgression(chain.chainId, chainName);
                 break;
               }
             } else if (balanceTokens.lt(fromAmountTokens.plus(feeTokens))) {
-              blockProgression(chainName);
+              blockProgression(chain.chainId, chainName);
               break;
             }
           }
 
           if (balanceTokens.lte(feeTokens)) {
-            blockProgression(chainName);
+            blockProgression(chain.chainId, chainName);
             break;
           }
         }

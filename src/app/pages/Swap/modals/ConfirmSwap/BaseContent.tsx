@@ -20,6 +20,8 @@ import { LedgerOperationState } from 'lib/ui';
 import { EvmChain, OneOfChains } from 'temple/front';
 import { AssetsAmounts } from 'temple/types';
 
+import { useReportScreenComplete } from '../../preparation/screen-complete';
+
 interface BaseContentProps<T extends TxParamsFormData> {
   ledgerApprovalModalState: LedgerOperationState;
   onLedgerModalClose: EmptyFn;
@@ -31,6 +33,7 @@ interface BaseContentProps<T extends TxParamsFormData> {
   setSelectedTab: SyncFn<Tab>;
   selectedFeeOption: FeeOptionLabel | nullish;
   latestSubmitError: unknown;
+  estimationError?: unknown;
   onFeeOptionSelect: SyncFn<FeeOptionLabel>;
   onSubmit: SubmitHandler<T>;
   onCancel: EmptyFn;
@@ -67,6 +70,7 @@ export const BaseContent = <T extends TxParamsFormData>({
   selectedFeeOption,
   selectedTab,
   latestSubmitError,
+  estimationError,
   onFeeOptionSelect,
   setSelectedTab,
   onSubmit,
@@ -90,6 +94,10 @@ export const BaseContent = <T extends TxParamsFormData>({
   // React Compiler caches `<FormProvider {...form}>` on RHF's stable form, so context consumers stop re-rendering
   const formState = useFormState<T>({ control });
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const submitLoading = submitLoadingOverride ?? formState.isSubmitting;
+  useReportScreenComplete(
+    Boolean(latestSubmitError || estimationError) || (someBalancesChanges && Boolean(displayedFee) && !submitLoading)
+  );
 
   const goToFeeTab = useCallback(() => setSelectedTab('fee'), [setSelectedTab]);
   const actionButtons = (
@@ -104,7 +112,7 @@ export const BaseContent = <T extends TxParamsFormData>({
         color="primary"
         size="L"
         className="w-full"
-        loading={submitLoadingOverride ?? formState.isSubmitting}
+        loading={submitLoading}
         disabled={!formState.isValid || Boolean(submitDisabled)}
       >
         <T id={latestSubmitError || retry ? 'retry' : 'confirm'} />
@@ -123,24 +131,15 @@ export const BaseContent = <T extends TxParamsFormData>({
                 chain={network}
                 bridgeData={bridgeData}
                 footer={
-                  readOnlyFees && displayedFee === undefined ? (
-                    <div className="flex justify-between py-2 text-grey-1 text-font-description-bold">
-                      <span className="p-1">
-                        <T id="totalFee" />
-                      </span>
-                      <span className="py-1">—</span>
-                    </div>
-                  ) : (
-                    <FeeSummary
-                      network={network}
-                      assetSlug={nativeAssetSlug}
-                      gasFee={displayedFee}
-                      storageFee={displayedStorageFee}
-                      protocolFee={bridgeData?.protocolFee}
-                      onOpenFeeTab={goToFeeTab}
-                      embedded
-                    />
-                  )
+                  <FeeSummary
+                    network={network}
+                    assetSlug={nativeAssetSlug}
+                    gasFee={displayedFee}
+                    storageFee={displayedStorageFee}
+                    protocolFee={bridgeData?.protocolFee}
+                    onOpenFeeTab={goToFeeTab}
+                    embedded
+                  />
                 }
               />
             </FadeTransition>
@@ -160,6 +159,7 @@ export const BaseContent = <T extends TxParamsFormData>({
           setSelectedTab={setSelectedTab}
           selectedFeeOption={selectedFeeOption}
           latestSubmitError={latestSubmitError}
+          estimationError={estimationError}
           onFeeOptionSelect={onFeeOptionSelect}
           onSubmit={onSubmit}
           displayedFeeOptions={displayedFeeOptions}

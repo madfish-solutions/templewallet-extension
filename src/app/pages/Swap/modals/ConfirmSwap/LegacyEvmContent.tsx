@@ -1,10 +1,11 @@
-import React, { FC, useEffect, useMemo, useState } from 'react';
+import React, { FC, useMemo, useState } from 'react';
 
 import { LiFiStep, StatusResponse } from '@lifi/sdk';
 import retry from 'async-retry';
 import { FormProvider } from 'react-hook-form';
 import { FeeValuesEIP1559, FeeValuesLegacy, TransactionRequest, isAddress } from 'viem';
 
+import { useEvmGasOnRamp } from 'app/hooks/use-evm-gas-on-ramp';
 import { useLedgerApprovalModalState } from 'app/hooks/use-ledger-approval-modal-state';
 import { useEvmEstimationData } from 'app/pages/Send/hooks/use-evm-estimation-data';
 import { dispatch } from 'app/store';
@@ -57,6 +58,7 @@ export const LegacyEvmContent: FC<EvmContentProps> = ({
   initialInputData,
   onClose,
   onStepCompleted,
+  prepareNextStep,
   cancelledRef,
   skipStatusWait,
   submitDisabled
@@ -84,12 +86,13 @@ export const LegacyEvmContent: FC<EvmContentProps> = ({
 
   const [latestSubmitError, setLatestSubmitError] = useState<unknown>(null);
   const [stepFinalized, setStepFinalized] = useState(false);
+  const [prevRouteStep, setPrevRouteStep] = useState(routeStep);
+  if (prevRouteStep !== routeStep) {
+    setPrevRouteStep(routeStep);
+    setStepFinalized(false);
+  }
   const [submitLoading, setSubmitLoading] = useState(false);
   const { guard, preconnectIfNeeded, ledgerPromptProps } = useLedgerWebHidFullViewGuard();
-
-  useEffect(() => {
-    setStepFinalized(false);
-  }, [routeStep]);
 
   const { value: balance = ZERO } = useEvmAssetBalance(inputTokenSlug, accountPkh, inputNetwork);
 
@@ -106,11 +109,13 @@ export const LegacyEvmContent: FC<EvmContentProps> = ({
     network: inputNetwork,
     balance,
     ethBalance,
-    toFilled: isValidTxTo && !stepFinalized && !cancelledRef?.current,
+    toFilled: isValidTxTo && !stepFinalized,
     paused: submitLoading,
     amount: atomsToTokens(fromAmount, fromToken.decimals ?? 0).toFixed(),
-    silent: true
+    silent: true,
+    fallbackData: stepReviewData.prepared?.kind === 'execute' ? stepReviewData.prepared.estimation : undefined
   });
+  useEvmGasOnRamp(inputNetwork.chainId, latestSubmitError || estimationError);
 
   const providerEstimationData = useMemo(() => {
     let gas: bigint | undefined;
@@ -353,6 +358,7 @@ export const LegacyEvmContent: FC<EvmContentProps> = ({
       console.warn('Failed to ensure output token is added to wallet', err);
     }
 
+    await prepareNextStep?.();
     if (cancelledRef?.current) return;
     setStepFinalized(true);
     onStepCompleted();
@@ -429,6 +435,7 @@ export const LegacyEvmContent: FC<EvmContentProps> = ({
           selectedTab={tab}
           setSelectedTab={setTab}
           latestSubmitError={latestSubmitError}
+          estimationError={estimationError}
           selectedFeeOption={selectedFeeOption}
           onFeeOptionSelect={handleFeeOptionSelect}
           displayedFee={displayedFee}
