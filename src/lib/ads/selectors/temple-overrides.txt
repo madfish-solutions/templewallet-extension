@@ -85,4 +85,6 @@ dexview.com##hype-banner
 #~#[data-module-name='Coin-Community'] [data-google-query-id]
 #~#main [data-ads-target='banner'] [data-google-query-id]
 #~##sky
+#~#[data-cy="baxter-slot-div-gpt-homepage-featured-ads"]
+#~#[data-cy="baxter-slot-div-gpt-ad-1500468182211-0"]
 coinmarketcap.com#~##cdp-between-markets-banner-disclaimer
