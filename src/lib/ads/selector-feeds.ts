@@ -4,7 +4,8 @@ import type { ParsedSelectorFeed, SelectorSnapshot } from '@temple-wallet/extens
 
 import { EnvVars } from 'lib/env';
 
-export const SELECTOR_STORAGE_VERSION = 2;
+export const SELECTOR_STORAGE_VERSION = 3;
+export const LEGACY_SELECTOR_STORAGE_VERSION = 2;
 export const TEMPLE_SELECTOR_FEED_ID = 'temple';
 const TEMPLE_SELECTOR_FORMAT_VERSION = 1;
 
@@ -19,16 +20,18 @@ export interface SelectorFeedDefinition {
   enabled: boolean;
 }
 
-export interface SelectorFeedState {
-  sourceVersion: string;
+export interface SelectorFeedContent {
+  checksum: string;
+  parsed: ParsedSelectorFeed;
+}
+
+export interface SelectorFeedRefreshState {
   etag?: string;
   lastModified?: string;
   lastCheckedAt: number;
   lastSuccessfulAt: number;
   nextCheckAt: number;
   failures: number;
-  checksum: string;
-  parsed: ParsedSelectorFeed;
   error?: string;
   countChange?: number;
 }
@@ -36,8 +39,18 @@ export interface SelectorFeedState {
 export interface SelectorStorage {
   migrationVersion: typeof SELECTOR_STORAGE_VERSION;
   registry: SelectorFeedDefinition[];
-  feeds: Record<string, SelectorFeedState>;
+  feeds: Record<string, SelectorFeedContent>;
   snapshot: SelectorSnapshot;
+}
+
+export interface SelectorRefreshStorage {
+  revision: string;
+  feeds: Record<string, SelectorFeedRefreshState>;
+}
+
+export interface LegacySelectorStorage extends Omit<SelectorStorage, 'migrationVersion' | 'feeds'> {
+  migrationVersion: 1 | typeof LEGACY_SELECTOR_STORAGE_VERSION;
+  feeds: Record<string, SelectorFeedContent & SelectorFeedRefreshState>;
 }
 
 export interface SelectorRefreshResult {

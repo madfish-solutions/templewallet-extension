@@ -1,46 +1,119 @@
+import { isEqual, pick } from 'lodash';
 import browser from 'webextension-polyfill';
 
-import { AD_CAMPAIGN_POLICY_STORAGE_KEY, AD_SELECTORS_STORAGE_KEY } from 'lib/constants';
-import { fetchFromStorage } from 'lib/storage';
+import {
+  AD_CAMPAIGN_POLICY_STORAGE_KEY,
+  AD_SELECTOR_REFRESH_STORAGE_KEY,
+  AD_SELECTORS_STORAGE_KEY
+} from 'lib/constants';
+import { fetchFromStorage, fetchManyFromStorage } from 'lib/storage';
 
-import { importExtensionAdsModule } from './import-extension-ads-module';
-import { SELECTOR_FEEDS, SelectorStorage } from './selector-feeds';
-import { compileSelectorStorage, getOfflineSelectorStorage } from './selector-snapshot';
+import {
+  LEGACY_SELECTOR_STORAGE_VERSION,
+  LegacySelectorStorage,
+  SELECTOR_FEEDS,
+  SELECTOR_STORAGE_VERSION,
+  SelectorFeedContent,
+  SelectorFeedRefreshState,
+  SelectorRefreshStorage,
+  SelectorStorage
+} from './selector-feeds';
+import { compileSelectorStorage, getOfflineSelectorStorage, getSelectorSnapshotInputs } from './selector-snapshot';
 
-export const migrateAdSelectorStorage = async (): Promise<SelectorStorage> => {
-  const stored = await fetchFromStorage<SelectorStorage>(AD_SELECTORS_STORAGE_KEY);
-  const { SELECTOR_SCHEMA_VERSION, SELECTOR_PARSER_VERSION } = await importExtensionAdsModule();
+const LEGACY_RULES_KEY = 'ALL_ADS_RULES';
+
+interface StoredSelectorRecords {
+  [AD_SELECTORS_STORAGE_KEY]: SelectorStorage | LegacySelectorStorage;
+  [AD_SELECTOR_REFRESH_STORAGE_KEY]: SelectorRefreshStorage;
+  [LEGACY_RULES_KEY]: { blacklistedHypelabCampaignsSlugs?: string[] };
+}
+
+interface SelectorMigrationResult {
+  storage: SelectorStorage;
+  refreshFeeds: SelectorRefreshStorage['feeds'];
+}
+
+export const migrateAdSelectorStorage = async (): Promise<SelectorMigrationResult> => {
+  const {
+    [AD_SELECTORS_STORAGE_KEY]: stored,
+    [AD_SELECTOR_REFRESH_STORAGE_KEY]: refresh,
+    [LEGACY_RULES_KEY]: legacy
+  } = await fetchManyFromStorage<keyof StoredSelectorRecords, StoredSelectorRecords>([
+    AD_SELECTORS_STORAGE_KEY,
+    AD_SELECTOR_REFRESH_STORAGE_KEY,
+    LEGACY_RULES_KEY
+  ]);
+  const refreshFeeds: SelectorRefreshStorage['feeds'] = {};
+
+  let storage: SelectorStorage | undefined;
   if (
     stored?.feeds &&
-    stored.snapshot?.schemaVersion === SELECTOR_SCHEMA_VERSION &&
-    stored.snapshot.parserVersion === SELECTOR_PARSER_VERSION
+    (stored.migrationVersion === 1 ||
+      stored.migrationVersion === SELECTOR_STORAGE_VERSION ||
+      stored.migrationVersion === LEGACY_SELECTOR_STORAGE_VERSION)
   ) {
-    const feeds = Object.fromEntries(
-      SELECTOR_FEEDS.filter(
-        feed =>
-          stored.feeds[feed.id] &&
-          stored.registry?.some(previous => previous.id === feed.id && previous.url === feed.url)
-      ).map(feed => [feed.id, stored.feeds[feed.id]])
-    );
-    const current = await compileSelectorStorage(feeds);
-    await browser.storage.local.remove('ALL_ADS_RULES');
-    return current;
+    const { versions } = await getSelectorSnapshotInputs(stored.feeds);
+    if (
+      stored.snapshot?.schemaVersion === versions.schemaVersion &&
+      stored.snapshot.parserVersion === versions.parserVersion
+    ) {
+      const cachedRefreshFeeds = refresh?.revision === stored.snapshot.revision ? refresh.feeds : undefined;
+      if (
+        stored.migrationVersion === SELECTOR_STORAGE_VERSION &&
+        stored.snapshot.revision === versions.revision &&
+        isEqual(stored.registry, SELECTOR_FEEDS)
+      ) {
+        if (legacy !== undefined) await browser.storage.local.remove(LEGACY_RULES_KEY);
+        return { storage: stored, refreshFeeds: cachedRefreshFeeds ?? {} };
+      }
+
+      const feeds: Record<string, SelectorFeedContent> = {};
+      for (const feed of SELECTOR_FEEDS) {
+        const saved = stored.feeds[feed.id];
+        if (
+          !feed.enabled ||
+          !saved ||
+          !stored.registry?.some(previous => previous.id === feed.id && previous.url === feed.url)
+        )
+          continue;
+
+        feeds[feed.id] = { checksum: saved.checksum, parsed: saved.parsed };
+        const state: SelectorFeedRefreshState | undefined =
+          stored.migrationVersion !== SELECTOR_STORAGE_VERSION
+            ? pick(stored.feeds[feed.id], [
+                'etag',
+                'lastModified',
+                'lastCheckedAt',
+                'lastSuccessfulAt',
+                'nextCheckAt',
+                'failures',
+                'error',
+                'countChange'
+              ])
+            : cachedRefreshFeeds?.[feed.id];
+        if (state) refreshFeeds[feed.id] = state;
+      }
+      storage = await compileSelectorStorage(feeds);
+    }
   }
-  const initial = await getOfflineSelectorStorage();
-  const legacy = await fetchFromStorage<{ blacklistedHypelabCampaignsSlugs?: string[] }>('ALL_ADS_RULES');
-  const policy = await fetchFromStorage(AD_CAMPAIGN_POLICY_STORAGE_KEY);
+
+  storage ??= await getOfflineSelectorStorage();
+  const legacyCampaigns = legacy?.blacklistedHypelabCampaignsSlugs;
+  const policy = legacyCampaigns && (await fetchFromStorage(AD_CAMPAIGN_POLICY_STORAGE_KEY));
+
   await browser.storage.local.set({
-    [AD_SELECTORS_STORAGE_KEY]: initial,
-    ...(!policy && legacy?.blacklistedHypelabCampaignsSlugs
+    [AD_SELECTORS_STORAGE_KEY]: storage,
+    [AD_SELECTOR_REFRESH_STORAGE_KEY]: { revision: storage.snapshot.revision, feeds: refreshFeeds },
+    ...(legacyCampaigns && !policy
       ? {
           [AD_CAMPAIGN_POLICY_STORAGE_KEY]: {
-            blacklistedHypelabCampaignsSlugs: legacy.blacklistedHypelabCampaignsSlugs,
+            blacklistedHypelabCampaignsSlugs: legacyCampaigns,
             timestamp: 0
           }
         }
       : {})
   });
-  // Remove legacy data only after the complete replacement snapshot exists.
-  await browser.storage.local.remove('ALL_ADS_RULES');
-  return initial;
+  // Remove legacy data only after the replacement records exist.
+  if (legacy !== undefined) await browser.storage.local.remove(LEGACY_RULES_KEY);
+  return { storage, refreshFeeds };
 };

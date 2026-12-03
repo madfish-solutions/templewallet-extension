@@ -3,7 +3,7 @@ import {
   checksumSelectorText,
   SELECTOR_FEEDS,
   SELECTOR_STORAGE_VERSION,
-  SelectorFeedState,
+  SelectorFeedContent,
   SelectorStorage,
   supportsTempleSelectorFeed,
   TEMPLE_SELECTOR_FEED_ID
@@ -11,21 +11,15 @@ import {
 import offlineText from './selectors/easylist-minimum.txt?raw';
 import overridesText from './selectors/temple-overrides.txt?raw';
 
-export const compileSelectorStorage = async (feeds: Record<string, SelectorFeedState>): Promise<SelectorStorage> => {
-  feeds = Object.fromEntries(
-    SELECTOR_FEEDS.filter(feed => feed.enabled && feeds[feed.id]).map(feed => [feed.id, feeds[feed.id]])
-  );
+export const getSelectorSnapshotInputs = async (feeds: Record<string, SelectorFeedContent>) => {
   const adsModule = await importExtensionAdsModule();
-  const { parseSelectorFeed, SELECTOR_SCHEMA_VERSION, SELECTOR_PARSER_VERSION, SELECTOR_LIMITS } = adsModule;
+  const { SELECTOR_SCHEMA_VERSION, SELECTOR_PARSER_VERSION } = adsModule;
   const supportsTempleFeed = supportsTempleSelectorFeed(adsModule);
   const publishedOverrides = supportsTempleFeed ? feeds[TEMPLE_SELECTOR_FEED_ID] : undefined;
   // The pinned prerelease can load the bundled URL exclusions before it supports protected elements.
   const bundledOverrides = supportsTempleFeed
     ? overridesText
     : overridesText.replace(/^[^#!\r\n]*#~#[^\r\n]*(?:\r?\n|$)/gm, '');
-  const overrides = publishedOverrides?.checksum
-    ? publishedOverrides.parsed
-    : parseSelectorFeed(bundledOverrides, TEMPLE_SELECTOR_FEED_ID, true);
   const overrideRevision = publishedOverrides?.checksum || (await checksumSelectorText(bundledOverrides));
   const selected = SELECTOR_FEEDS.filter(feed => feed.id !== TEMPLE_SELECTOR_FEED_ID && feeds[feed.id]);
   const parsed = selected.map(feed => feeds[feed.id].parsed);
@@ -33,16 +27,35 @@ export const compileSelectorStorage = async (feeds: Record<string, SelectorFeedS
   const revision = await checksumSelectorText(
     JSON.stringify([SELECTOR_SCHEMA_VERSION, SELECTOR_PARSER_VERSION, feedVersions, overrideRevision])
   );
+  return {
+    parsed,
+    publishedOverrides,
+    bundledOverrides,
+    versions: {
+      schemaVersion: SELECTOR_SCHEMA_VERSION,
+      parserVersion: SELECTOR_PARSER_VERSION,
+      revision,
+      feedVersions,
+      overrideRevision
+    }
+  };
+};
+
+export const compileSelectorStorage = async (feeds: Record<string, SelectorFeedContent>): Promise<SelectorStorage> => {
+  feeds = Object.fromEntries(
+    SELECTOR_FEEDS.filter(feed => feed.enabled && feeds[feed.id]).map(feed => [feed.id, feeds[feed.id]])
+  );
+  const { parseSelectorFeed, SELECTOR_LIMITS } = await importExtensionAdsModule();
+  const { parsed, publishedOverrides, bundledOverrides, versions } = await getSelectorSnapshotInputs(feeds);
+  const overrides = publishedOverrides?.checksum
+    ? publishedOverrides.parsed
+    : parseSelectorFeed(bundledOverrides, TEMPLE_SELECTOR_FEED_ID, true);
   const storage: SelectorStorage = {
     migrationVersion: SELECTOR_STORAGE_VERSION,
     registry: SELECTOR_FEEDS,
     feeds,
     snapshot: {
-      schemaVersion: SELECTOR_SCHEMA_VERSION,
-      parserVersion: SELECTOR_PARSER_VERSION,
-      revision,
-      feedVersions,
-      overrideRevision,
+      ...versions,
       rules: [...parsed.flatMap(feed => feed.rules), ...overrides.rules],
       pageExceptions: [...parsed.flatMap(feed => feed.pageExceptions), ...overrides.pageExceptions]
     }
@@ -67,12 +80,7 @@ export const getOfflineSelectorStorage = (): Promise<SelectorStorage> =>
     return compileSelectorStorage({
       easylist: {
         parsed,
-        sourceVersion: parsed.sourceVersion,
-        checksum: await checksumSelectorText(offlineText),
-        lastCheckedAt: 0,
-        lastSuccessfulAt: 0,
-        nextCheckAt: 0,
-        failures: 0
+        checksum: await checksumSelectorText(offlineText)
       }
     });
   })());

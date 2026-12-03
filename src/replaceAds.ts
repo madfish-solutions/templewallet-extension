@@ -196,12 +196,7 @@ const startAdsReplacement = () => {
       ++selectorGeneration;
       activeAdsModule?.setWebsiteSelectorRules({ revision: '', selectors: [], disabled: true, genericDisabled: false });
       clearRulesCache();
-      void getRulesFromContentScript(window.location)
-        .then(() => {
-          activeAdsModule?.reconcileWebsiteAds();
-          scheduler?.request(undefined, 0);
-        })
-        .catch(console.error);
+      scheduler?.request(undefined, 0);
     }
   });
   window.addEventListener('popstate', requestRouteScan);
@@ -261,7 +256,6 @@ const scanAds = async (request: AdsScanRequest, scanGeneration: number) => {
     request = {};
   }
   if (websiteAdsEnabled) {
-    adsModule.reconcileWebsiteAds();
     await replaceWebsiteAds(request, scanGeneration, href);
   }
   if (chatbotAdsEnabled && scanIsCurrent(scanGeneration, href)) {
@@ -326,6 +320,12 @@ const replaceWebsiteAds = async (request: AdsScanRequest, scanGeneration: number
       return;
     }
 
+    const adsRules = websiteAdsRoute.type === 'generic' ? await getRulesFromContentScript(window.location) : undefined;
+    if (!scanIsCurrent(scanGeneration, href)) return;
+    // Older ads builds accept no scope and reconcile all placements.
+    const reconcile: (roots?: HTMLElement[]) => void = adsModule.reconcileWebsiteAds;
+    reconcile(request.roots);
+
     if (websiteAdsRoute.type === 'feed') {
       adsActionsResult = await replaceFeedAds(websiteAdsRoute.options, executeAdsActions, href);
     } else if (isYoutubeHomePage()) {
@@ -334,12 +334,8 @@ const replaceWebsiteAds = async (request: AdsScanRequest, scanGeneration: number
       adsActionsResult = await startYoutubeSearchAdsFlow();
     } else if (isYoutubeWatchPage()) {
       adsActionsResult = await startYoutubeWatchAdsFlow();
-    } else if (websiteAdsRoute.type === 'generic') {
-      const adsRules = await getRulesFromContentScript(window.location);
-
-      if (!scanIsCurrent(scanGeneration, href)) return;
+    } else if (adsRules) {
       const revisionGeneration = selectorGeneration;
-      activeAdsModule?.reconcileWebsiteAds();
       const adsActions = await getAdsActions(adsRules, request);
       if (!scanIsCurrent(scanGeneration, href) || revisionGeneration !== selectorGeneration) {
         if (IS_DEV_ENV) {

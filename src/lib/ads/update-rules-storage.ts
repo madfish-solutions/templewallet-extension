@@ -1,6 +1,6 @@
 import browser from 'webextension-polyfill';
 
-import { AD_RULES_REFRESH_INTERVAL, AD_SELECTORS_STORAGE_KEY } from 'lib/constants';
+import { AD_RULES_REFRESH_INTERVAL, AD_SELECTOR_REFRESH_STORAGE_KEY, AD_SELECTORS_STORAGE_KEY } from 'lib/constants';
 import { fetchFromStorage } from 'lib/storage';
 
 import { refreshCampaignPolicy } from './campaign-policy';
@@ -8,7 +8,7 @@ import { importExtensionAdsModule } from './import-extension-ads-module';
 import {
   checksumSelectorText,
   SELECTOR_FEEDS,
-  SelectorFeedState,
+  SelectorFeedRefreshState,
   SelectorRefreshResult,
   SelectorStorage,
   supportsTempleSelectorFeed,
@@ -24,7 +24,7 @@ let reuseRefreshUntil = 0;
 
 export const downloadSelectorFeed = async (
   url: string,
-  state: SelectorFeedState
+  state: SelectorFeedRefreshState
 ): Promise<{ response: Response; text: string }> => {
   if (!SELECTOR_FEEDS.some(feed => feed.url === url)) throw new Error('Unapproved selector feed');
   const controller = new AbortController();
@@ -76,21 +76,17 @@ const retryAfterMs = (response: Response): number => {
 };
 
 const refresh = async (): Promise<SelectorRefreshResult> => {
-  const previous = await migrateAdSelectorStorage();
-  const feeds = { ...previous.feeds };
+  const { storage: previous, refreshFeeds } = await migrateAdSelectorStorage();
+  let next = previous;
   const errors: string[] = [];
   const adsModule = await importExtensionAdsModule();
   let successes = 0;
-  let changed = false;
   for (const feed of SELECTOR_FEEDS) {
-    const state: SelectorFeedState = feeds[feed.id] ?? {
-      sourceVersion: '',
+    const state: SelectorFeedRefreshState = refreshFeeds[feed.id] ?? {
       lastCheckedAt: 0,
       lastSuccessfulAt: 0,
       nextCheckAt: 0,
-      failures: 0,
-      checksum: '',
-      parsed: { sourceVersion: '', rules: [], pageExceptions: [], unsupported: {} }
+      failures: 0
     };
     const isTempleFeed = feed.id === TEMPLE_SELECTOR_FEED_ID;
     if (!feed.enabled || state.nextCheckAt > Date.now() || (isTempleFeed && !supportsTempleSelectorFeed(adsModule)))
@@ -103,42 +99,37 @@ const refresh = async (): Promise<SelectorRefreshResult> => {
         serverDelay = retryAfterMs(response);
         throw new Error(`Feed HTTP ${response.status}`);
       }
-      if (response.status === 304) {
-        feeds[feed.id] = {
-          ...state,
-          lastCheckedAt: now,
-          lastSuccessfulAt: now,
-          nextCheckAt: now + feed.refreshMs,
-          failures: 0,
-          error: undefined
-        };
+      const saved = next.feeds[feed.id];
+      const notModified = response.status === 304;
+      let countChange = state.countChange;
+      if (notModified) {
+        if (!saved) throw new Error('Missing cached selector feed');
       } else {
-        const parsed = adsModule.parseSelectorFeed(text, feed.id, isTempleFeed);
-        const count = parsed.rules.filter(rule => rule.kind === 'selector').length;
-        if (isTempleFeed ? parsed.rules.length + parsed.pageExceptions.length === 0 : count === 0)
-          throw new Error('Feed contains no selectors');
         const checksum = await checksumSelectorText(text);
-        const staged: SelectorFeedState = {
-          parsed,
-          checksum,
-          sourceVersion: parsed.sourceVersion,
-          etag: response.headers.get('etag') ?? undefined,
-          lastModified: response.headers.get('last-modified') ?? undefined,
-          lastCheckedAt: now,
-          lastSuccessfulAt: now,
-          nextCheckAt: now + feed.refreshMs,
-          failures: 0,
-          countChange: count - state.parsed.rules.filter(rule => rule.kind === 'selector').length
-        };
-        await compileSelectorStorage({ ...feeds, [feed.id]: staged });
-        feeds[feed.id] = staged;
-        changed ||= checksum !== state.checksum;
+        countChange = 0;
+        if (checksum !== saved?.checksum) {
+          const parsed = adsModule.parseSelectorFeed(text, feed.id, isTempleFeed);
+          const count = parsed.rules.filter(rule => rule.kind === 'selector').length;
+          if (isTempleFeed ? parsed.rules.length + parsed.pageExceptions.length === 0 : count === 0)
+            throw new Error('Feed contains no selectors');
+          countChange = count - (saved?.parsed.rules.filter(rule => rule.kind === 'selector').length ?? 0);
+          next = await compileSelectorStorage({ ...next.feeds, [feed.id]: { parsed, checksum } });
+        }
       }
+      refreshFeeds[feed.id] = {
+        etag: response.headers.get('etag') ?? (notModified ? state.etag : undefined),
+        lastModified: response.headers.get('last-modified') ?? (notModified ? state.lastModified : undefined),
+        lastCheckedAt: now,
+        lastSuccessfulAt: now,
+        nextCheckAt: now + feed.refreshMs,
+        failures: 0,
+        countChange
+      };
       successes++;
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Feed refresh failed';
       const failures = state.failures + 1;
-      feeds[feed.id] = {
+      refreshFeeds[feed.id] = {
         ...state,
         failures,
         lastCheckedAt: now,
@@ -153,8 +144,13 @@ const refresh = async (): Promise<SelectorRefreshResult> => {
       errors.push(`${feed.id}: ${message}`);
     }
   }
-  const next = await compileSelectorStorage(feeds);
-  await browser.storage.local.set({ [AD_SELECTORS_STORAGE_KEY]: next });
+  const changed = next !== previous;
+  if (successes || errors.length) {
+    await browser.storage.local.set({
+      ...(changed ? { [AD_SELECTORS_STORAGE_KEY]: next } : {}),
+      [AD_SELECTOR_REFRESH_STORAGE_KEY]: { revision: next.snapshot.revision, feeds: refreshFeeds }
+    });
+  }
   void refreshCampaignPolicy().catch(error => console.error('Ad campaign policy:', error));
   return {
     status: errors.length ? (successes ? 'partial' : 'failure') : changed ? 'success' : 'unchanged',
