@@ -35,40 +35,63 @@ export const restoreFeedAds = (): void => {
   attempted = new WeakMap();
 };
 
+const getFeedPosts = (selector: string, roots?: HTMLElement[]): Iterable<HTMLElement> => {
+  if (!roots) return document.querySelectorAll<HTMLElement>(selector);
+
+  const posts = new Set<HTMLElement>();
+  for (const root of roots) {
+    if (!root.isConnected) continue;
+
+    const ancestor = root.closest<HTMLElement>(selector);
+    if (ancestor) posts.add(ancestor);
+    // X can identify an ad by the marker immediately before the post.
+    const sibling = root.nextElementSibling;
+    if (sibling instanceof HTMLElement && sibling.matches(selector)) posts.add(sibling);
+    for (const post of root.querySelectorAll<HTMLElement>(selector)) posts.add(post);
+  }
+  return posts;
+};
+
 export const replaceFeedAds = async (
   { postSelector, resolveTarget, fontSampleSelector }: FeedAdsOptions,
   executeAdsActions: ExecuteAdsActions,
-  href: string
+  href: string,
+  roots?: HTMLElement[]
 ): Promise<PromiseSettledResult<void>[]> => {
-  for (const placement of placements.values()) {
-    if (!placement.isCurrent()) placement.dispose();
+  for (const [post, placement] of placements) {
+    const affected =
+      !roots || roots.some(root => root.contains(post) || post.contains(root) || root.nextElementSibling === post);
+    if ((!post.isConnected || affected) && !placement.isCurrent()) placement.dispose();
   }
 
+  const candidates = Array.from(getFeedPosts(postSelector, roots)).flatMap(post => {
+    if (placements.has(post)) return [];
+
+    const target = resolveTarget(post);
+    if (!target || target.original.hasAttribute('twa') || attempted.get(target.original) === target.key) return [];
+
+    const { width, height } = target.sizeSource.getBoundingClientRect();
+    return width >= 2 && height >= 2 ? [{ post, target, width, height }] : [];
+  });
   const results = await Promise.all(
-    Array.from(document.querySelectorAll<HTMLElement>(postSelector), async post => {
-      if (placements.has(post)) return [];
-
-      const target = resolveTarget(post);
-      if (!target) return [];
-
-      return renderFeedAd(post, target, fontSampleSelector, executeAdsActions, href);
-    })
+    candidates.map(({ post, target, width, height }) =>
+      renderFeedAd(post, target, width, height, fontSampleSelector, executeAdsActions, href)
+    )
   );
   return results.flat();
 };
 
 const renderFeedAd = async (
   post: HTMLElement,
-  { original, sizeSource, key, matches }: FeedAdTarget,
+  { original, key, matches }: FeedAdTarget,
+  width: number,
+  height: number,
   fontSampleSelector: string,
   executeAdsActions: ExecuteAdsActions,
   href: string
 ): Promise<PromiseSettledResult<void>[]> => {
   const parent = original.parentElement;
-  if (!parent || original.hasAttribute('twa') || attempted.get(original) === key) return [];
-
-  const { width, height } = sizeSource.getBoundingClientRect();
-  if (width < 2 || height < 2) return [];
+  if (!parent) return [];
   const adsMetadata = buildNativeAdsMeta(width, height, href).filter(
     ({ source }) => source.providerName === 'HypeLab' && source.native && source.slug
   );

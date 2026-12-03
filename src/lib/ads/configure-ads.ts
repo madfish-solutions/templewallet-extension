@@ -190,7 +190,7 @@ const createBanner = (
 const hypelabBanner = createBanner.bind(null, 'HypeLab');
 const bitmediaBanner = createBanner.bind(null, 'Bitmedia');
 
-// List order sets banner priority. Try Bitmedia first, then HypeLab at the same size if Bitmedia fails.
+// List order sets size and provider priority. Try each provider at the same size before trying other sizes.
 const bannerAdsMetaBase: (AdMetadata | false)[] = [
   bitmediaBanner(EnvVars.BITMEDIA_970_90_PLACEMENT_ID, 970, 90, 1400, 200),
   bitmediaBanner(EnvVars.BITMEDIA_728_90_PLACEMENT_ID, 728, 90, 1200, 200),

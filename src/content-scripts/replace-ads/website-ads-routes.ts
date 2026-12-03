@@ -61,7 +61,7 @@ const xFeed: FeedAdsOptions = {
   postSelector: `${X_LEGACY_POST_SELECTOR}, ${X_LINKED_POST_SELECTOR}`,
   resolveTarget: resolveXAd,
   fontSampleSelector: 'nav[role="navigation"] [role="tablist"] span, nav[role="navigation"] [role="tablist"] p',
-  observedAttributes: ['data-testid', 'data-href']
+  observedAttributes: ['data-testid', 'data-href', 'data-navigation-stop', 'role', 'href', 'data-slot', 'aria-haspopup']
 };
 
 const redditFeed: FeedAdsOptions = {

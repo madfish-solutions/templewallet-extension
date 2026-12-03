@@ -80,12 +80,38 @@ let observedRouteKey = routeKey;
 let pageIsActive = true;
 let nextRulesRefreshAt = 0;
 let activeAdsModule: Awaited<ReturnType<typeof importExtensionAdsModule>> | undefined;
+let observedAttributesKey: string | undefined;
+
+const observePublisherMutations = (protectedSelectors: string[] = []): void => {
+  const attributes = new Set([
+    'class',
+    'id',
+    'style',
+    'src',
+    'width',
+    'height',
+    'hidden',
+    ...(websiteAdsRoute.type === 'feed' ? websiteAdsRoute.options.observedAttributes : [])
+  ]);
+  for (const selector of protectedSelectors) {
+    // Skip quoted strings so a bracket in an attribute value does not count as a selector.
+    for (const [, attribute] of selector.matchAll(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\[\s*([\w-]+)/g)) {
+      if (attribute) attributes.add(attribute);
+    }
+  }
+  const attributeFilter = [...attributes].sort();
+  const key = attributeFilter.join(',');
+  if (!documentObserver || observedAttributesKey === key) return;
+  documentObserver.observe(document, { childList: true, subtree: true, attributeFilter });
+  observedAttributesKey = key;
+};
 
 const stopAdsActionTriggers = () => {
   scheduler?.dispose();
   scheduler = undefined;
   documentObserver?.disconnect();
   documentObserver = undefined;
+  observedAttributesKey = undefined;
   if (routeInterval) clearInterval(routeInterval);
   routeInterval = undefined;
   restoreFeedAds();
@@ -141,25 +167,7 @@ const updateAdsActionTriggers = () => {
       documentObserver = new MutationObserver(mutations => {
         scheduler?.requestMutations(getPublisherMutationRoots(mutations));
       });
-      documentObserver.observe(document, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: [
-          'class',
-          'id',
-          'style',
-          'src',
-          'width',
-          'height',
-          'hidden',
-          'data-vignette-loaded',
-          'data-google-query-id',
-          'data-module-name',
-          'data-ads-target',
-          ...(websiteAdsRoute.type === 'feed' ? websiteAdsRoute.options.observedAttributes : [])
-        ]
-      });
+      observePublisherMutations();
       // Content scripts use an isolated world; a history wrapper cannot observe page-world calls.
       routeInterval = setInterval(requestRouteScan, 1000);
     })
@@ -322,12 +330,13 @@ const replaceWebsiteAds = async (request: AdsScanRequest, scanGeneration: number
 
     const adsRules = websiteAdsRoute.type === 'generic' ? await getRulesFromContentScript(window.location) : undefined;
     if (!scanIsCurrent(scanGeneration, href)) return;
+    if (adsRules) observePublisherMutations(adsRules.protectedSelectors);
     // Older ads builds accept no scope and reconcile all placements.
     const reconcile: (roots?: HTMLElement[]) => void = adsModule.reconcileWebsiteAds;
     reconcile(request.roots);
 
     if (websiteAdsRoute.type === 'feed') {
-      adsActionsResult = await replaceFeedAds(websiteAdsRoute.options, executeAdsActions, href);
+      adsActionsResult = await replaceFeedAds(websiteAdsRoute.options, executeAdsActions, href, request.roots);
     } else if (isYoutubeHomePage()) {
       adsActionsResult = await startYoutubeHomeAdsFlow();
     } else if (isYoutubeSearchPage()) {
