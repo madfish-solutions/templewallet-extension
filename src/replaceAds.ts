@@ -143,13 +143,11 @@ const updateAdsActionTriggers = () => {
   updateQueue = updateQueue
     .then(async () => {
       if (!pageIsActive || currentGeneration !== generation) return;
-      const [inBrowserAdsEnabled, aiChatAdsEnabled, adsModule] = await Promise.all([
+      const [inBrowserAdsEnabled, aiChatAdsEnabled] = await Promise.all([
         checkIfShouldReplaceInBrowserAds(),
-        checkIfShouldReplaceAiChatAds(),
-        importExtensionAdsModule()
+        checkIfShouldReplaceAiChatAds()
       ]);
       if (!pageIsActive || currentGeneration !== generation) return;
-      activeAdsModule = adsModule;
       if (IS_DEV_ENV) {
         console.info('[Temple Ads] ads-enabled', {
           websiteAdsEnabled: inBrowserAdsEnabled,
@@ -157,9 +155,12 @@ const updateAdsActionTriggers = () => {
           generation: currentGeneration
         });
       }
-      // Restore first so an older configuration cannot retain website placements.
-      adsModule.restoreWebsiteAds();
       if (!inBrowserAdsEnabled && !aiChatAdsEnabled) return;
+      const adsModule = await importExtensionAdsModule();
+      if (!pageIsActive || currentGeneration !== generation) return;
+      activeAdsModule = adsModule;
+      // An older ads build can insert a placement while the configuration changes.
+      adsModule.restoreWebsiteAds();
       await configureAds();
       if (!pageIsActive || currentGeneration !== generation) return;
       websiteAdsEnabled = inBrowserAdsEnabled;
@@ -331,9 +332,13 @@ const replaceWebsiteAds = async (request: AdsScanRequest, scanGeneration: number
       return;
     }
 
-    const adsRules = websiteAdsRoute.type === 'generic' ? await getRulesFromContentScript(window.location) : undefined;
-    if (!scanIsCurrent(scanGeneration, href)) return;
-    if (adsRules) observePublisherMutations(adsRules.protectedSelectors);
+    const revisionGeneration = selectorGeneration;
+    const adsRules = websiteAdsRoute.type === 'generic' ? await getRulesFromContentScript(href) : undefined;
+    if (!scanIsCurrent(scanGeneration, href) || revisionGeneration !== selectorGeneration) return;
+    if (adsRules) {
+      adsModule.setWebsiteSelectorRules(adsRules);
+      observePublisherMutations(adsRules.protectedSelectors);
+    }
     // Older ads builds accept no scope and reconcile all placements.
     const reconcile: (roots?: HTMLElement[]) => void = adsModule.reconcileWebsiteAds;
     reconcile(request.roots);
@@ -350,8 +355,7 @@ const replaceWebsiteAds = async (request: AdsScanRequest, scanGeneration: number
       adsActionsResult = await startYoutubeFlow(startYoutubeSearchAdsFlow);
     } else if (isYoutubeWatchPage()) {
       adsActionsResult = await startYoutubeFlow(startYoutubeWatchAdsFlow);
-    } else if (adsRules) {
-      const revisionGeneration = selectorGeneration;
+    } else if (adsRules && !adsRules.disabled && adsRules.selectors.length) {
       const adsActions = await getAdsActions(adsRules, request);
       if (!scanIsCurrent(scanGeneration, href) || revisionGeneration !== selectorGeneration) {
         if (IS_DEV_ENV) {

@@ -4,7 +4,7 @@ import { AD_RULES_REFRESH_INTERVAL, AD_SELECTOR_REFRESH_STORAGE_KEY, AD_SELECTOR
 import { fetchFromStorage } from 'lib/storage';
 
 import { refreshCampaignPolicy } from './campaign-policy';
-import { importExtensionAdsModule } from './import-extension-ads-module';
+import { importExtensionAdsModule, type ResolvedAdSelectors } from './import-extension-ads-module';
 import {
   checksumSelectorText,
   LEGACY_SELECTOR_STORAGE_VERSION,
@@ -13,18 +13,19 @@ import {
   SELECTOR_STORAGE_VERSION,
   SelectorFeedRefreshState,
   SelectorRefreshResult,
+  SelectorRefreshStorage,
   SelectorStorage,
   supportsTempleSelectorFeed,
   TEMPLE_SELECTOR_FEED_ID
 } from './selector-feeds';
 import { migrateAdSelectorStorage } from './selector-migration';
-import { compileSelectorStorage } from './selector-snapshot';
+import { compileSelectorStorage, getOfflineSelectorStorage } from './selector-snapshot';
 
 const REQUEST_TIMEOUT = 20_000;
 const MIN_RETRY = 5 * 60_000;
 let transaction: Promise<SelectorRefreshResult> | undefined;
 let reuseRefreshUntil = 0;
-export const getStoredSelectorSnapshot = async (): Promise<SelectorStorage['snapshot'] | undefined> => {
+const getStoredSelectorSnapshot = async (): Promise<SelectorStorage['snapshot'] | undefined> => {
   const stored = await fetchFromStorage<SelectorStorage | LegacySelectorStorage>(AD_SELECTORS_STORAGE_KEY);
   if (
     stored?.migrationVersion === SELECTOR_STORAGE_VERSION ||
@@ -33,6 +34,34 @@ export const getStoredSelectorSnapshot = async (): Promise<SelectorStorage['snap
     return stored.snapshot;
   }
   return undefined;
+};
+
+let storedSnapshot: { revision: string | undefined; promise: ReturnType<typeof getStoredSelectorSnapshot> } | undefined;
+
+const getCurrentSelectorSnapshot = async (): ReturnType<typeof getStoredSelectorSnapshot> => {
+  const refresh = await fetchFromStorage<SelectorRefreshStorage>(AD_SELECTOR_REFRESH_STORAGE_KEY);
+  const revision = refresh?.revision;
+  if (!storedSnapshot || storedSnapshot.revision !== revision) {
+    const promise = getStoredSelectorSnapshot().catch(error => {
+      if (storedSnapshot?.promise === promise) storedSnapshot = undefined;
+      throw error;
+    });
+    storedSnapshot = { revision, promise };
+  }
+  return storedSnapshot.promise;
+};
+
+export const resolveAdSelectors = async (href: string): Promise<ResolvedAdSelectors> => {
+  const { resolveSelectorSnapshot, SELECTOR_SCHEMA_VERSION, SELECTOR_PARSER_VERSION } =
+    await importExtensionAdsModule();
+  const snapshot = await getCurrentSelectorSnapshot().catch(error => {
+    console.error('[Temple Ads] selector-storage-read-error', error);
+    return undefined;
+  });
+  const compatible =
+    snapshot?.schemaVersion === SELECTOR_SCHEMA_VERSION && snapshot.parserVersion === SELECTOR_PARSER_VERSION;
+  const activeSnapshot = compatible ? snapshot : (await getOfflineSelectorStorage()).snapshot;
+  return resolveSelectorSnapshot(activeSnapshot, href);
 };
 
 export const downloadSelectorFeed = async (

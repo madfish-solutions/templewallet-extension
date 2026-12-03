@@ -10,7 +10,7 @@ export enum ContentScriptType {
   ExternalPageLocation = 'ExternalPageLocation',
   ExternalAdsActivity = 'ExternalAdsActivity',
   RefreshAdSelectors = 'RefreshAdSelectors',
-  GetAdSelectorSnapshot = 'GetAdSelectorSnapshot',
+  ResolveAdSelectors = 'ResolveAdSelectors',
   FetchReferralsRules = 'FetchReferralsRules',
   ReferralClick = 'ReferralClick',
   FetchTempleReferralLinkItems = 'FetchTempleReferralLinkItems',
