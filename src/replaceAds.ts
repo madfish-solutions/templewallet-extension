@@ -28,8 +28,7 @@ import {
   AdsScanRequest,
   AdsScanScheduler,
   createAdsScanScheduler,
-  getPublisherMutationRoots,
-  publisherMutationDelay
+  getPublisherMutationRoots
 } from './content-scripts/replace-ads/scan-scheduler';
 import { getWebsiteAdsRoute } from './content-scripts/replace-ads/website-ads-routes';
 
@@ -140,10 +139,7 @@ const updateAdsActionTriggers = () => {
         adsModule.configureWebsiteAdsLifecycle(root => scheduler?.request(root));
       }
       documentObserver = new MutationObserver(mutations => {
-        const roots = getPublisherMutationRoots(mutations);
-        if (roots.length === 0) return;
-        const delay = document.visibilityState === 'hidden' ? 700 : publisherMutationDelay(roots);
-        for (const root of roots) scheduler?.request(root, delay);
+        scheduler?.requestMutations(getPublisherMutationRoots(mutations));
       });
       documentObserver.observe(document, {
         childList: true,

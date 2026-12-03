@@ -4,11 +4,14 @@ export interface AdsScanRequest {
 
 export interface AdsScanScheduler {
   request: (root?: HTMLElement, delay?: number) => void;
+  requestMutations: (roots: HTMLElement[]) => void;
   dispose: () => void;
 }
 
 const FALLBACK_INTERVAL = 25_000;
 const MAX_DIRTY_ROOTS = 50;
+const SCAN_DELAY = 40;
+const OFFSCREEN_SCAN_DELAY = 700;
 
 export const createAdsScanScheduler = (
   scan: (request: AdsScanRequest) => Promise<void>,
@@ -22,6 +25,8 @@ export const createAdsScanScheduler = (
   let roots: HTMLElement[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let dueAt = Infinity;
+  let mutationDeadline: number | undefined;
+  let requestedDirectly = false;
 
   const schedule = (delay: number) => {
     if (disposed || active || ownerDocument.visibilityState === 'hidden') return;
@@ -32,17 +37,34 @@ export const createAdsScanScheduler = (
     timer = setTimeout(() => void run(), delay);
   };
 
-  const request = (root?: HTMLElement, delay = 40) => {
-    if (disposed) return;
+  const addRoot = (root?: HTMLElement): void => {
     dirty = true;
-    if (!root || roots.length >= MAX_DIRTY_ROOTS) {
+    if (fullScan) return;
+    if (!root) {
       fullScan = true;
       roots = [];
-    } else if (!fullScan && !roots.some(existing => existing.contains(root))) {
+    } else if (!roots.some(existing => existing.contains(root))) {
       roots = roots.filter(existing => !root.contains(existing));
       roots.push(root);
+      if (roots.length > MAX_DIRTY_ROOTS) {
+        fullScan = true;
+        roots = [];
+      }
     }
+  };
+
+  const request = (root?: HTMLElement, delay = SCAN_DELAY): void => {
+    if (disposed) return;
+    addRoot(root);
+    requestedDirectly = true;
     schedule(delay);
+  };
+
+  const requestMutations = (changedRoots: HTMLElement[]): void => {
+    if (disposed || changedRoots.length === 0) return;
+    changedRoots.forEach(addRoot);
+    mutationDeadline ??= Date.now() + OFFSCREEN_SCAN_DELAY;
+    schedule(SCAN_DELAY);
   };
 
   const run = async () => {
@@ -50,9 +72,19 @@ export const createAdsScanScheduler = (
     dueAt = Infinity;
     if (disposed || active || !dirty || ownerDocument.visibilityState === 'hidden') return;
     const requestRoots = fullScan ? undefined : roots.filter(root => root.isConnected);
+    if (!requestedDirectly && requestRoots?.length && mutationDeadline !== undefined) {
+      const remaining = mutationDeadline - Date.now();
+      const viewportHeight = ownerDocument.defaultView?.innerHeight ?? 0;
+      if (remaining > 0 && !hasRootNearViewport(requestRoots, viewportHeight)) {
+        schedule(remaining);
+        return;
+      }
+    }
     dirty = false;
     fullScan = false;
     roots = [];
+    mutationDeadline = undefined;
+    requestedDirectly = false;
     active = true;
     try {
       await scan({ roots: requestRoots });
@@ -60,7 +92,7 @@ export const createAdsScanScheduler = (
       onError(error);
     } finally {
       active = false;
-      if (dirty) schedule(40);
+      if (dirty) schedule(SCAN_DELAY);
     }
   };
 
@@ -79,6 +111,7 @@ export const createAdsScanScheduler = (
 
   return {
     request,
+    requestMutations,
     dispose: () => {
       disposed = true;
       if (timer) clearTimeout(timer);
@@ -115,10 +148,10 @@ export const getPublisherMutationRoots = (mutations: MutationRecord[]): HTMLElem
   return [...roots];
 };
 
-export const publisherMutationDelay = (roots: HTMLElement[]): number => {
+const hasRootNearViewport = (roots: HTMLElement[], viewportHeight: number): boolean => {
   for (const root of roots.slice(0, 20)) {
     const rect = root.getBoundingClientRect();
-    if (rect.bottom >= -200 && rect.top <= window.innerHeight + 200) return 40;
+    if (rect.bottom >= -200 && rect.top <= viewportHeight + 200) return true;
   }
-  return 700;
+  return false;
 };
