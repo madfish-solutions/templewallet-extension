@@ -185,6 +185,11 @@ export function getAlchemyNftsByOwner(
   });
 }
 
+export const fetchSpamContracts = (chainId: number, signal?: AbortSignal) =>
+  templeWalletApi
+    .get<{ contracts: string[] }>('evm/spam-contracts', { params: { chainId }, signal })
+    .then(r => r.data.contracts);
+
 export const fetchEvmTransactions = (
   walletAddress: string,
   chainId: number,
