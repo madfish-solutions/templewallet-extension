@@ -214,7 +214,17 @@ const startAdsReplacement = () => {
   });
   window.addEventListener('popstate', requestRouteScan);
   window.addEventListener('hashchange', requestRouteScan);
-  document.addEventListener('yt-navigate-finish', requestRouteScan);
+  document.addEventListener('yt-navigate-finish', () => {
+    requestRouteScan();
+    if (
+      websiteAdsEnabled &&
+      (activeAdsModule?.isYoutubeHomePage() ||
+        activeAdsModule?.isYoutubeSearchPage() ||
+        activeAdsModule?.isYoutubeWatchPage())
+    ) {
+      scheduler?.request(undefined, 0);
+    }
+  });
   window.addEventListener('pagehide', () => {
     pageIsActive = false;
     ++generation;

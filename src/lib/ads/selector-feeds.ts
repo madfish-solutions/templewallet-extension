@@ -6,7 +6,7 @@ import { EnvVars } from 'lib/env';
 
 export type { SelectorSnapshot };
 
-export const SELECTOR_STORAGE_VERSION = 4;
+export const SELECTOR_STORAGE_VERSION = 1;
 export const TEMPLE_SELECTOR_FEED_ID = 'temple';
 const TEMPLE_SELECTOR_FORMAT_VERSION = 1;
 
@@ -48,17 +48,6 @@ export interface SelectorRefreshStorage {
   revision: string;
   feeds: Record<string, SelectorFeedRefreshState>;
 }
-
-interface LegacySelectorRecord {
-  registry: SelectorFeedDefinition[];
-  snapshot: SelectorSnapshot;
-}
-
-export type LegacySelectorStorage = LegacySelectorRecord &
-  (
-    | { migrationVersion: 1 | 2; feeds: Record<string, SelectorFeedContent & SelectorFeedRefreshState> }
-    | { migrationVersion: 3; feeds: SelectorStorage['feeds'] }
-  );
 
 export interface SelectorRefreshResult {
   status: 'success' | 'partial' | 'unchanged' | 'failure';

@@ -11,7 +11,6 @@ import {
 } from './import-extension-ads-module';
 import {
   checksumSelectorText,
-  LegacySelectorStorage,
   SELECTOR_FEEDS,
   SELECTOR_STORAGE_VERSION,
   SelectorFeedRefreshState,
@@ -31,15 +30,15 @@ let transaction: Promise<SelectorRefreshResult> | undefined;
 let reuseRefreshUntil = 0;
 
 const getStoredSelectorSnapshot = async (): Promise<SelectorSnapshot | undefined> => {
-  const stored = await fetchFromStorage<SelectorStorage | LegacySelectorStorage>(AD_SELECTORS_STORAGE_KEY);
+  const stored = await fetchFromStorage<SelectorStorage>(AD_SELECTORS_STORAGE_KEY);
   const { SELECTOR_SCHEMA_VERSION, SELECTOR_PARSER_VERSION } = await importExtensionAdsModule();
   if (
-    stored?.snapshot?.schemaVersion !== SELECTOR_SCHEMA_VERSION ||
+    stored?.migrationVersion !== SELECTOR_STORAGE_VERSION ||
+    stored.snapshot?.schemaVersion !== SELECTOR_SCHEMA_VERSION ||
     stored.snapshot.parserVersion !== SELECTOR_PARSER_VERSION
   )
     return;
-  if (stored.migrationVersion === SELECTOR_STORAGE_VERSION) return restoreSelectorSnapshot(stored);
-  return [1, 2, 3].includes(stored.migrationVersion) ? stored.snapshot : undefined;
+  return restoreSelectorSnapshot(stored);
 };
 
 let storedSnapshot: { revision: string | undefined; promise: ReturnType<typeof getStoredSelectorSnapshot> } | undefined;
