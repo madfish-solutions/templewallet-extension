@@ -88,3 +88,4 @@ dexview.com##hype-banner
 #~#[data-cy="baxter-slot-div-gpt-homepage-featured-ads"]
 #~#[data-cy="baxter-slot-div-gpt-ad-1500468182211-0"]
 coinmarketcap.com#~##cdp-between-markets-banner-disclaimer
+coingecko.com#~##gecko-coin-page-container [data-ads-paywall-unit="mpu_banner"]
