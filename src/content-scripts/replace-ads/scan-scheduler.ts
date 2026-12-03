@@ -132,13 +132,15 @@ export const getPublisherMutationRoots = (mutations: MutationRecord[]): HTMLElem
   const roots = new Set<HTMLElement>();
   for (const mutation of mutations) {
     if (isOwnedNode(mutation.target)) continue;
+    let target = mutation.target instanceof Element ? mutation.target : mutation.target.parentElement;
+    while (target && !(target instanceof HTMLElement)) target = target.parentElement;
     if (mutation.type === 'attributes') {
-      if (mutation.target instanceof HTMLElement) roots.add(mutation.target);
+      if (target instanceof HTMLElement) roots.add(target);
       continue;
     }
     const publisherNodes = [...mutation.addedNodes, ...mutation.removedNodes].filter(node => !isOwnedNode(node));
     if (publisherNodes.length === 0) continue;
-    if (mutation.target instanceof HTMLElement) roots.add(mutation.target);
+    if (target instanceof HTMLElement) roots.add(target);
     else {
       for (const node of publisherNodes) {
         if (node instanceof HTMLElement && node.isConnected) roots.add(node);

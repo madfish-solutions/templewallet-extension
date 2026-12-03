@@ -7,7 +7,10 @@ import { refreshCampaignPolicy } from './campaign-policy';
 import { importExtensionAdsModule } from './import-extension-ads-module';
 import {
   checksumSelectorText,
+  LEGACY_SELECTOR_STORAGE_VERSION,
+  LegacySelectorStorage,
   SELECTOR_FEEDS,
+  SELECTOR_STORAGE_VERSION,
   SelectorFeedRefreshState,
   SelectorRefreshResult,
   SelectorStorage,
@@ -21,6 +24,16 @@ const REQUEST_TIMEOUT = 20_000;
 const MIN_RETRY = 5 * 60_000;
 let transaction: Promise<SelectorRefreshResult> | undefined;
 let reuseRefreshUntil = 0;
+export const getStoredSelectorSnapshot = async (): Promise<SelectorStorage['snapshot'] | undefined> => {
+  const stored = await fetchFromStorage<SelectorStorage | LegacySelectorStorage>(AD_SELECTORS_STORAGE_KEY);
+  if (
+    stored?.migrationVersion === SELECTOR_STORAGE_VERSION ||
+    stored?.migrationVersion === LEGACY_SELECTOR_STORAGE_VERSION
+  ) {
+    return stored.snapshot;
+  }
+  return undefined;
+};
 
 export const downloadSelectorFeed = async (
   url: string,

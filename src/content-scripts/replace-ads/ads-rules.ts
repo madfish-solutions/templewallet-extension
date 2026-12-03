@@ -1,14 +1,10 @@
+import browser from 'webextension-polyfill';
+
 import { importExtensionAdsModule } from 'lib/ads/import-extension-ads-module';
-import {
-  LEGACY_SELECTOR_STORAGE_VERSION,
-  LegacySelectorStorage,
-  SELECTOR_STORAGE_VERSION,
-  SelectorStorage
-} from 'lib/ads/selector-feeds';
+import type { SelectorStorage } from 'lib/ads/selector-feeds';
 import { getOfflineSelectorStorage } from 'lib/ads/selector-snapshot';
-import { AD_SELECTORS_STORAGE_KEY } from 'lib/constants';
+import { ContentScriptType } from 'lib/constants';
 import { IS_DEV_ENV } from 'lib/env';
-import { fetchFromStorage } from 'lib/storage';
 
 interface CachedSelectorStorage {
   snapshot: SelectorStorage['snapshot'];
@@ -18,28 +14,28 @@ interface CachedSelectorStorage {
 let cache: Promise<CachedSelectorStorage> | undefined;
 let cacheGeneration = 0;
 type ResolvedSelectors = ReturnType<Awaited<ReturnType<typeof importExtensionAdsModule>>['resolveSelectorSnapshot']>;
-let effective:
-  | { key: string; value: ReturnType<Awaited<ReturnType<typeof importExtensionAdsModule>>['resolveSelectorSnapshot']> }
-  | undefined;
+let effective: { key: string; value: ResolvedSelectors } | undefined;
 
 export const getRulesFromStorage = async (locationOrHref: Location | string): Promise<ResolvedSelectors> => {
   const generation = cacheGeneration;
+  const href = typeof locationOrHref === 'string' ? locationOrHref : locationOrHref.href;
   const { resolveSelectorSnapshot, setWebsiteSelectorRules, SELECTOR_SCHEMA_VERSION, SELECTOR_PARSER_VERSION } =
     await importExtensionAdsModule();
-  const { snapshot, source } = await (cache ??= fetchFromStorage<SelectorStorage | LegacySelectorStorage>(
-    AD_SELECTORS_STORAGE_KEY
-  ).then(async (stored): Promise<CachedSelectorStorage> => {
-    if (
-      (stored?.migrationVersion === SELECTOR_STORAGE_VERSION ||
-        stored?.migrationVersion === LEGACY_SELECTOR_STORAGE_VERSION) &&
-      stored.snapshot?.schemaVersion === SELECTOR_SCHEMA_VERSION &&
-      stored.snapshot.parserVersion === SELECTOR_PARSER_VERSION
-    ) {
-      return { snapshot: stored.snapshot, source: 'stored' };
+  if (generation !== cacheGeneration) return getRulesFromStorage(href);
+  const { snapshot, source } = await (cache ??= (async (): Promise<CachedSelectorStorage> => {
+    const stored = await browser.runtime
+      .sendMessage<{ type: ContentScriptType.GetAdSelectorSnapshot }, SelectorStorage['snapshot'] | undefined>({
+        type: ContentScriptType.GetAdSelectorSnapshot
+      })
+      .catch(error => {
+        console.error('[Temple Ads] selector-snapshot-message-error', error);
+        return undefined;
+      });
+    if (stored?.schemaVersion === SELECTOR_SCHEMA_VERSION && stored.parserVersion === SELECTOR_PARSER_VERSION) {
+      return { snapshot: stored, source: 'stored' };
     }
     return { snapshot: (await getOfflineSelectorStorage()).snapshot, source: 'offline' };
-  }));
-  const href = typeof locationOrHref === 'string' ? locationOrHref : locationOrHref.href;
+  })());
   if (generation !== cacheGeneration) return getRulesFromStorage(href);
   const key = `${snapshot.revision}:${href}`;
   if (effective?.key !== key) {

@@ -16,7 +16,7 @@ import {
   AI_CHATBOT_ADS_ENABLED_DOMAINS_STORAGE_KEY,
   ADS_VIEWER_DATA_STORAGE_KEY,
   AD_RULES_REFRESH_INTERVAL,
-  AD_SELECTORS_STORAGE_KEY,
+  AD_SELECTOR_REFRESH_STORAGE_KEY,
   WEBSITES_ADS_ENABLED
 } from 'lib/constants';
 import { IS_DEV_ENV, IS_MISES_BROWSER } from 'lib/env';
@@ -91,6 +91,7 @@ const observePublisherMutations = (protectedSelectors: string[] = []): void => {
     'width',
     'height',
     'hidden',
+    ...(window.location.hostname === CHATGPT_DOMAIN ? ['d'] : []),
     ...(websiteAdsRoute.type === 'feed' ? websiteAdsRoute.options.observedAttributes : [])
   ]);
   for (const selector of protectedSelectors) {
@@ -122,7 +123,6 @@ const requestRouteScan = () => {
     observedRouteKey = window.location.href;
     activeAdsModule?.restoreWebsiteAds();
     restoreFeedAds();
-    clearRulesCache();
   }
   if (window.location.href !== routeKey) scheduler?.request(undefined, 0);
 };
@@ -174,12 +174,8 @@ const updateAdsActionTriggers = () => {
     .catch(error => console.error('Ads configuration error:', error));
 };
 
-const getSelectorRevision = (value: unknown): unknown => {
-  if (!value || typeof value !== 'object' || !('snapshot' in value)) return undefined;
-
-  const { snapshot } = value;
-  return snapshot && typeof snapshot === 'object' && 'revision' in snapshot ? snapshot.revision : undefined;
-};
+const getSelectorRevision = (value: unknown): unknown =>
+  value && typeof value === 'object' && 'revision' in value ? value.revision : undefined;
 
 const startAdsReplacement = () => {
   if (IS_DEV_ENV) {
@@ -197,9 +193,10 @@ const startAdsReplacement = () => {
       ADS_VIEWER_DATA_STORAGE_KEY in changes
     ) {
       updateAdsActionTriggers();
-    } else if (AD_SELECTORS_STORAGE_KEY in changes) {
+    }
+    if (AD_SELECTOR_REFRESH_STORAGE_KEY in changes) {
       if (websiteAdsRoute.type !== 'generic') return;
-      const { oldValue, newValue } = changes[AD_SELECTORS_STORAGE_KEY];
+      const { oldValue, newValue } = changes[AD_SELECTOR_REFRESH_STORAGE_KEY];
       if (getSelectorRevision(oldValue) === getSelectorRevision(newValue)) return;
       ++selectorGeneration;
       activeAdsModule?.setWebsiteSelectorRules({ revision: '', selectors: [], disabled: true, genericDisabled: false });
@@ -257,7 +254,6 @@ const scanAds = async (request: AdsScanRequest, scanGeneration: number) => {
   if (routeKey !== href) {
     routeKey = href;
     observedRouteKey = href;
-    clearRulesCache();
     adsModule.restoreWebsiteAds();
     restoreFeedAds();
     if (websiteAdsEnabled) adsModule.configureWebsiteAdsLifecycle(root => scheduler?.request(root));
@@ -335,14 +331,18 @@ const replaceWebsiteAds = async (request: AdsScanRequest, scanGeneration: number
     const reconcile: (roots?: HTMLElement[]) => void = adsModule.reconcileWebsiteAds;
     reconcile(request.roots);
 
+    const canInsertWebsiteAds = () => websiteAdsEnabled && scanIsCurrent(scanGeneration, href);
+    // Older ads builds accept no guard. The YouTube lifecycle fix uses the updated package.
+    const startYoutubeFlow = (start: (canInsert: () => boolean) => Promise<PromiseSettledResult<void>[]>) =>
+      start(canInsertWebsiteAds);
     if (websiteAdsRoute.type === 'feed') {
       adsActionsResult = await replaceFeedAds(websiteAdsRoute.options, executeAdsActions, href, request.roots);
     } else if (isYoutubeHomePage()) {
-      adsActionsResult = await startYoutubeHomeAdsFlow();
+      adsActionsResult = await startYoutubeFlow(startYoutubeHomeAdsFlow);
     } else if (isYoutubeSearchPage()) {
-      adsActionsResult = await startYoutubeSearchAdsFlow();
+      adsActionsResult = await startYoutubeFlow(startYoutubeSearchAdsFlow);
     } else if (isYoutubeWatchPage()) {
-      adsActionsResult = await startYoutubeWatchAdsFlow();
+      adsActionsResult = await startYoutubeFlow(startYoutubeWatchAdsFlow);
     } else if (adsRules) {
       const revisionGeneration = selectorGeneration;
       const adsActions = await getAdsActions(adsRules, request);

@@ -540,6 +540,12 @@ const processRequest = async (req: TempleRequest, port: Runtime.Port): Promise<T
 browser.runtime.onMessage.addListener(async (msg: any, sender: Runtime.MessageSender) => {
   try {
     switch (msg?.type) {
+      case ContentScriptType.GetAdSelectorSnapshot: {
+        if (sender.id !== browser.runtime.id) return;
+        const { getStoredSelectorSnapshot } = await importUpdateRulesStorageModule();
+        return await getStoredSelectorSnapshot();
+      }
+
       case ContentScriptType.RefreshAdSelectors:
         if (sender.id !== browser.runtime.id) return;
         const { refreshAdSelectors } = await importUpdateRulesStorageModule();
