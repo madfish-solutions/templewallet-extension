@@ -9,7 +9,6 @@ import {
 import { fetchFromStorage, fetchManyFromStorage } from 'lib/storage';
 
 import {
-  LEGACY_SELECTOR_STORAGE_VERSION,
   LegacySelectorStorage,
   SELECTOR_FEEDS,
   SELECTOR_STORAGE_VERSION,
@@ -46,12 +45,7 @@ export const migrateAdSelectorStorage = async (): Promise<SelectorMigrationResul
   const refreshFeeds: SelectorRefreshStorage['feeds'] = {};
 
   let storage: SelectorStorage | undefined;
-  if (
-    stored?.feeds &&
-    (stored.migrationVersion === 1 ||
-      stored.migrationVersion === SELECTOR_STORAGE_VERSION ||
-      stored.migrationVersion === LEGACY_SELECTOR_STORAGE_VERSION)
-  ) {
+  if (stored?.feeds && [1, 2, 3, SELECTOR_STORAGE_VERSION].includes(stored.migrationVersion)) {
     const { versions } = await getSelectorSnapshotInputs(stored.feeds);
     if (
       stored.snapshot?.schemaVersion === versions.schemaVersion &&
@@ -79,7 +73,7 @@ export const migrateAdSelectorStorage = async (): Promise<SelectorMigrationResul
 
         feeds[feed.id] = { checksum: saved.checksum, parsed: saved.parsed };
         const state: SelectorFeedRefreshState | undefined =
-          stored.migrationVersion !== SELECTOR_STORAGE_VERSION
+          stored.migrationVersion === 1 || stored.migrationVersion === 2
             ? pick(stored.feeds[feed.id], [
                 'etag',
                 'lastModified',

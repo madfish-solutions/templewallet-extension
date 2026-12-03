@@ -545,7 +545,7 @@ browser.runtime.onMessage.addListener(async (msg: any, sender: Runtime.MessageSe
         const url = new URL(msg.href);
         if (url.origin !== new URL(sender.url).origin || !['http:', 'https:'].includes(url.protocol)) return;
         const { resolveAdSelectors } = await importUpdateRulesStorageModule();
-        return await resolveAdSelectors(url.href);
+        return await resolveAdSelectors(url.href, msg.cached);
       }
 
       case ContentScriptType.RefreshAdSelectors:

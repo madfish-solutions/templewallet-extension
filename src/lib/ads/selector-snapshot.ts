@@ -4,6 +4,7 @@ import {
   SELECTOR_FEEDS,
   SELECTOR_STORAGE_VERSION,
   SelectorFeedContent,
+  SelectorSnapshot,
   SelectorStorage,
   supportsTempleSelectorFeed,
   TEMPLE_SELECTOR_FEED_ID
@@ -41,26 +42,41 @@ export const getSelectorSnapshotInputs = async (feeds: Record<string, SelectorFe
   };
 };
 
+const combineSelectorRules = async ({
+  parsed,
+  publishedOverrides,
+  bundledOverrides
+}: Awaited<ReturnType<typeof getSelectorSnapshotInputs>>): Promise<
+  Pick<SelectorSnapshot, 'rules' | 'pageExceptions'>
+> => {
+  const { parseSelectorFeed } = await importExtensionAdsModule();
+  const overrides = publishedOverrides?.checksum
+    ? publishedOverrides.parsed
+    : parseSelectorFeed(bundledOverrides, TEMPLE_SELECTOR_FEED_ID, true);
+  return {
+    rules: [...parsed.flatMap(feed => feed.rules), ...overrides.rules],
+    pageExceptions: [...parsed.flatMap(feed => feed.pageExceptions), ...overrides.pageExceptions]
+  };
+};
+
+export const restoreSelectorSnapshot = async (storage: SelectorStorage): Promise<SelectorSnapshot> => {
+  const inputs = await getSelectorSnapshotInputs(storage.feeds);
+  return { ...inputs.versions, ...(await combineSelectorRules(inputs)) };
+};
+
 export const compileSelectorStorage = async (feeds: Record<string, SelectorFeedContent>): Promise<SelectorStorage> => {
   feeds = Object.fromEntries(
     SELECTOR_FEEDS.filter(feed => feed.enabled && feeds[feed.id]).map(feed => [feed.id, feeds[feed.id]])
   );
-  const { parseSelectorFeed, SELECTOR_LIMITS } = await importExtensionAdsModule();
-  const { parsed, publishedOverrides, bundledOverrides, versions } = await getSelectorSnapshotInputs(feeds);
-  const overrides = publishedOverrides?.checksum
-    ? publishedOverrides.parsed
-    : parseSelectorFeed(bundledOverrides, TEMPLE_SELECTOR_FEED_ID, true);
+  const { SELECTOR_LIMITS } = await importExtensionAdsModule();
+  const inputs = await getSelectorSnapshotInputs(feeds);
   const storage: SelectorStorage = {
     migrationVersion: SELECTOR_STORAGE_VERSION,
     registry: SELECTOR_FEEDS,
     feeds,
-    snapshot: {
-      ...versions,
-      rules: [...parsed.flatMap(feed => feed.rules), ...overrides.rules],
-      pageExceptions: [...parsed.flatMap(feed => feed.pageExceptions), ...overrides.pageExceptions]
-    }
+    snapshot: inputs.versions
   };
-  const { rules, pageExceptions } = storage.snapshot;
+  const { rules, pageExceptions } = await combineSelectorRules(inputs);
   if (
     rules.length + pageExceptions.length > SELECTOR_LIMITS.rules ||
     rules.filter(rule => rule.kind !== 'selector').length + pageExceptions.length > SELECTOR_LIMITS.exceptions
