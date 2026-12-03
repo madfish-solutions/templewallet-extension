@@ -6,7 +6,7 @@ const X_LEGACY_POST_SELECTOR =
   '[data-testid="cellInnerDiv"] [data-testid$="impression-pixel"] + article[data-testid="tweet"]';
 const X_LINKED_POST_SELECTOR = 'div[role="link"][data-href][data-navigation-stop] > article';
 const X_POST_PATH_PATTERN = /^\/\w+\/status\/\d+$/;
-const X_AD_LABEL_SELECTOR = 'a[href] + button[data-slot="xds-menu-trigger"][aria-haspopup="menu"]';
+const X_AD_MENU_SELECTOR = 'a[href] + button[data-slot="xds-menu-trigger"][aria-haspopup="menu"]';
 const REDDIT_AD_SELECTOR = 'shreddit-ad-post[promoted][post-id]';
 
 const getXAdPath = (post: HTMLElement): string | undefined => {
@@ -15,7 +15,7 @@ const getXAdPath = (post: HTMLElement): string | undefined => {
   const path = post.parentElement?.getAttribute('data-href');
   if (!path || !X_POST_PATH_PATTERN.test(path)) return undefined;
 
-  const hasAdLabel = Array.from(post.querySelectorAll(X_AD_LABEL_SELECTOR)).some(
+  const hasAdLabel = Array.from(post.querySelectorAll(X_AD_MENU_SELECTOR)).some(
     menu => menu.previousElementSibling?.textContent?.trim() === 'Ad'
   );
   return hasAdLabel ? path : undefined;
@@ -61,7 +61,21 @@ const xFeed: FeedAdsOptions = {
   postSelector: `${X_LEGACY_POST_SELECTOR}, ${X_LINKED_POST_SELECTOR}`,
   resolveTarget: resolveXAd,
   fontSampleSelector: 'nav[role="navigation"] [role="tablist"] span, nav[role="navigation"] [role="tablist"] p',
-  observedAttributes: ['data-testid', 'data-href', 'data-navigation-stop', 'role', 'href', 'data-slot', 'aria-haspopup']
+  observedAttributes: [
+    'data-testid',
+    'data-href',
+    'data-navigation-stop',
+    'role',
+    'href',
+    'data-slot',
+    'aria-haspopup'
+  ],
+  resolveTextMutationRoot: (target): HTMLElement | undefined => {
+    const label = target.closest<HTMLElement>('a[href]');
+    return label?.nextElementSibling?.matches(X_AD_MENU_SELECTOR)
+      ? (label.closest<HTMLElement>(X_LINKED_POST_SELECTOR) ?? undefined)
+      : undefined;
+  }
 };
 
 const redditFeed: FeedAdsOptions = {

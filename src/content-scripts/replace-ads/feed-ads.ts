@@ -20,6 +20,7 @@ export interface FeedAdsOptions {
   resolveTarget: (post: HTMLElement) => FeedAdTarget | undefined;
   fontSampleSelector: string;
   observedAttributes: string[];
+  resolveTextMutationRoot?: (target: HTMLElement) => HTMLElement | undefined;
 }
 
 interface FeedAdPlacement {
@@ -101,14 +102,20 @@ const renderFeedAd = async (
   mount.setAttribute('twa', 'true');
   mount.style.display = 'contents';
 
+  let loadedIframe: HTMLIFrameElement | undefined;
   let restoreOriginal: (() => void) | undefined;
   const isCurrent = (): boolean =>
-    post.isConnected && mount.parentElement === parent && mount.nextElementSibling === original && matches(mount);
+    post.isConnected &&
+    mount.parentElement === parent &&
+    mount.nextElementSibling === original &&
+    (!loadedIframe || mount.contains(loadedIframe)) &&
+    matches(mount);
   const observer = new MutationObserver(() => {
     if (!isCurrent()) dispose();
   });
   const dispose = (): void => {
     if (placements.get(post) !== placement) return;
+    if (loadedIframe && !mount.contains(loadedIframe)) attempted.set(original, key);
     observer.disconnect();
     placements.delete(post);
     mount.remove();
@@ -119,12 +126,19 @@ const renderFeedAd = async (
     attempted.set(original, key);
     dispose();
   };
-  const onAdLoad = (): void => {
+  const onAdLoad = (_wrapper: HTMLElement, insertionPoint: HTMLElement): void => {
     if (placements.get(post) !== placement || restoreOriginal) return;
     if (window.location.href !== href || !isCurrent()) {
       dispose();
       return;
     }
+    const iframe = insertionPoint.querySelector<HTMLIFrameElement>('iframe[twa]');
+    if (!iframe || !mount.contains(iframe)) {
+      stop();
+      return;
+    }
+    loadedIframe = iframe;
+    observer.observe(mount, { childList: true, subtree: true });
     restoreOriginal = hideOriginal(original);
   };
 

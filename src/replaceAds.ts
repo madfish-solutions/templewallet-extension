@@ -33,6 +33,8 @@ import {
 import { getWebsiteAdsRoute } from './content-scripts/replace-ads/website-ads-routes';
 
 const websiteAdsRoute = getWebsiteAdsRoute(window.location.hostname);
+const resolveTextMutationRoot =
+  websiteAdsRoute.type === 'feed' ? websiteAdsRoute.options.resolveTextMutationRoot : undefined;
 
 const INJECTED_PIXEL_ID = 'twa-injected-pixel';
 const INJECTED_PIXEL_STYLE =
@@ -103,7 +105,12 @@ const observePublisherMutations = (protectedSelectors: string[] = []): void => {
   const attributeFilter = [...attributes].sort();
   const key = attributeFilter.join(',');
   if (!documentObserver || observedAttributesKey === key) return;
-  documentObserver.observe(document, { childList: true, subtree: true, attributeFilter });
+  documentObserver.observe(document, {
+    childList: true,
+    subtree: true,
+    attributeFilter,
+    characterData: websiteAdsEnabled && Boolean(resolveTextMutationRoot)
+  });
   observedAttributesKey = key;
 };
 
@@ -165,7 +172,7 @@ const updateAdsActionTriggers = () => {
         adsModule.configureWebsiteAdsLifecycle(root => scheduler?.request(root));
       }
       documentObserver = new MutationObserver(mutations => {
-        scheduler?.requestMutations(getPublisherMutationRoots(mutations));
+        scheduler?.requestMutations(getPublisherMutationRoots(mutations, resolveTextMutationRoot));
       });
       observePublisherMutations();
       // Content scripts use an isolated world; a history wrapper cannot observe page-world calls.

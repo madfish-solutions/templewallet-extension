@@ -28,6 +28,18 @@ export const createAdsScanScheduler = (
   let mutationDeadline: number | undefined;
   let requestedDirectly = false;
 
+  const viewportObserver =
+    typeof IntersectionObserver === 'undefined'
+      ? undefined
+      : new IntersectionObserver(
+          entries => {
+            if (!entries.some(entry => entry.isIntersecting && roots.some(root => root === entry.target))) return;
+            mutationDeadline = Math.min(mutationDeadline ?? Infinity, Date.now() + SCAN_DELAY);
+            scheduleMutationScan();
+          },
+          { rootMargin: '200px 0px' }
+        );
+
   const schedule = (delay: number) => {
     if (disposed || active || ownerDocument.visibilityState === 'hidden') return;
     const nextDueAt = Date.now() + delay;
@@ -43,12 +55,19 @@ export const createAdsScanScheduler = (
     if (!root) {
       fullScan = true;
       roots = [];
+      viewportObserver?.disconnect();
     } else if (!roots.some(existing => existing.contains(root))) {
-      roots = roots.filter(existing => !root.contains(existing));
+      roots = roots.filter(existing => {
+        if (!root.contains(existing)) return true;
+        viewportObserver?.unobserve(existing);
+        return false;
+      });
       roots.push(root);
+      viewportObserver?.observe(root);
       if (roots.length > MAX_DIRTY_ROOTS) {
         fullScan = true;
         roots = [];
+        viewportObserver?.disconnect();
       }
     }
   };
@@ -64,7 +83,12 @@ export const createAdsScanScheduler = (
     if (disposed || changedRoots.length === 0) return;
     changedRoots.forEach(addRoot);
     mutationDeadline ??= Date.now() + OFFSCREEN_SCAN_DELAY;
-    schedule(SCAN_DELAY);
+    scheduleMutationScan();
+  };
+
+  const scheduleMutationScan = (): void => {
+    if (requestedDirectly) return;
+    schedule(fullScan || !viewportObserver ? SCAN_DELAY : Math.max(0, (mutationDeadline ?? Date.now()) - Date.now()));
   };
 
   const run = async () => {
@@ -72,14 +96,7 @@ export const createAdsScanScheduler = (
     dueAt = Infinity;
     if (disposed || active || !dirty || ownerDocument.visibilityState === 'hidden') return;
     const requestRoots = fullScan ? undefined : roots.filter(root => root.isConnected);
-    if (!requestedDirectly && requestRoots?.length && mutationDeadline !== undefined) {
-      const remaining = mutationDeadline - Date.now();
-      const viewportHeight = ownerDocument.defaultView?.innerHeight ?? 0;
-      if (remaining > 0 && !hasRootNearViewport(requestRoots, viewportHeight)) {
-        schedule(remaining);
-        return;
-      }
-    }
+    viewportObserver?.disconnect();
     dirty = false;
     fullScan = false;
     roots = [];
@@ -92,7 +109,8 @@ export const createAdsScanScheduler = (
       onError(error);
     } finally {
       active = false;
-      if (dirty) schedule(SCAN_DELAY);
+      if (requestedDirectly) schedule(SCAN_DELAY);
+      else if (dirty) scheduleMutationScan();
     }
   };
 
@@ -114,6 +132,7 @@ export const createAdsScanScheduler = (
     requestMutations,
     dispose: () => {
       disposed = true;
+      viewportObserver?.disconnect();
       if (timer) clearTimeout(timer);
       clearInterval(fallback);
       ownerDocument.removeEventListener('visibilitychange', onVisibilityChange);
@@ -128,12 +147,20 @@ const isOwnedNode = (node: Node): boolean => {
   return Boolean(element?.closest('[twa]'));
 };
 
-export const getPublisherMutationRoots = (mutations: MutationRecord[]): HTMLElement[] => {
+export const getPublisherMutationRoots = (
+  mutations: MutationRecord[],
+  resolveTextMutationRoot?: (target: HTMLElement) => HTMLElement | undefined
+): HTMLElement[] => {
   const roots = new Set<HTMLElement>();
   for (const mutation of mutations) {
     if (isOwnedNode(mutation.target)) continue;
     let target = mutation.target instanceof Element ? mutation.target : mutation.target.parentElement;
     while (target && !(target instanceof HTMLElement)) target = target.parentElement;
+    if (mutation.type === 'characterData') {
+      const root = target instanceof HTMLElement ? resolveTextMutationRoot?.(target) : undefined;
+      if (root) roots.add(root);
+      continue;
+    }
     if (mutation.type === 'attributes') {
       if (target instanceof HTMLElement) roots.add(target);
       continue;
@@ -148,12 +175,4 @@ export const getPublisherMutationRoots = (mutations: MutationRecord[]): HTMLElem
     }
   }
   return [...roots];
-};
-
-const hasRootNearViewport = (roots: HTMLElement[], viewportHeight: number): boolean => {
-  for (const root of roots.slice(0, 20)) {
-    const rect = root.getBoundingClientRect();
-    if (rect.bottom >= -200 && rect.top <= viewportHeight + 200) return true;
-  }
-  return false;
 };

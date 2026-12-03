@@ -11,8 +11,6 @@ const fs = require('node:fs');
   'src/lib/ads/evm-chains-names.json',
   'src/lib/ads/update-rules-storage.ts',
   'src/lib/ads/selector-feeds.ts',
-  'src/lib/ads/community-selectors.test.ts',
-  'src/lib/ads/selector-storage.test.ts',
   'src/lib/ads/selector-snapshot.ts',
   'src/lib/ads/selector-migration.ts',
   'src/lib/ads/campaign-policy.ts',
