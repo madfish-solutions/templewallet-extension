@@ -188,15 +188,7 @@ const createBanner = (
 });
 
 const hypelabBanner = createBanner.bind(null, 'HypeLab');
-
-const bitmediaBanner = (
-  slug: string | undefined,
-  width: number,
-  height: number,
-  maxContainerWidth: number,
-  maxContainerHeight: number
-): AdMetadata | false =>
-  isTruthy(slug) && createBanner('Bitmedia', slug, width, height, maxContainerWidth, maxContainerHeight);
+const bitmediaBanner = createBanner.bind(null, 'Bitmedia');
 
 // List order sets banner priority. Try Bitmedia first, then HypeLab at the same size if Bitmedia fails.
 const bannerAdsMetaBase: (AdMetadata | false)[] = [

@@ -72,35 +72,35 @@ inputs:
   BITMEDIA_728_90_PLACEMENT_ID:
     required: true
   BITMEDIA_300_100_PLACEMENT_ID:
-    required: false
+    required: true
   BITMEDIA_250_250_PLACEMENT_ID:
-    required: false
+    required: true
   BITMEDIA_336_280_PLACEMENT_ID:
-    required: false
+    required: true
   BITMEDIA_160_600_PLACEMENT_ID:
-    required: false
+    required: true
   BITMEDIA_300_600_PLACEMENT_ID:
-    required: false
+    required: true
   BITMEDIA_970_90_PLACEMENT_ID:
-    required: false
+    required: true
   BITMEDIA_468_60_PLACEMENT_ID:
-    required: false
+    required: true
   BITMEDIA_125_125_PLACEMENT_ID:
-    required: false
+    required: true
   BITMEDIA_200_200_PLACEMENT_ID:
-    required: false
+    required: true
   BITMEDIA_250_100_PLACEMENT_ID:
-    required: false
+    required: true
   BITMEDIA_120_240_PLACEMENT_ID:
-    required: false
+    required: true
   BITMEDIA_120_600_PLACEMENT_ID:
-    required: false
+    required: true
   BITMEDIA_180_150_PLACEMENT_ID:
-    required: false
+    required: true
   BITMEDIA_468_90_PLACEMENT_ID:
-    required: false
+    required: true
   BITMEDIA_320_1200_PLACEMENT_ID:
-    required: false
+    required: true
   CONVERSION_API_URL:
     required: true
   SPECIFY_PUBLISHER_KEY:
