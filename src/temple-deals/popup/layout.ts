@@ -1,7 +1,7 @@
 import { TEMPLE_ICON } from 'content-scripts/constants';
 import type { MerchantOffer } from 'lib/apis/ads-api/ads-api';
 import { browser } from 'lib/browser';
-import { ContentScriptType, OPEN_TEMPLE_CARD_PARAM } from 'lib/constants';
+import { ContentScriptType, CRYPTO_CARD_MODAL_PARAM } from 'lib/constants';
 import { el } from 'lib/el';
 import { DISABLE_ICON_SVG, SNOOZE_ICON_SVG } from 'lib/icons/snooze-disable-icons';
 import { msg } from 'lib/msg';
@@ -20,7 +20,7 @@ import {
   trackTempleDealsEvent
 } from '../utils';
 
-import { CLOSE_ICON, SETTINGS_ICON } from './icons';
+import { CHEVRON_RIGHT_ICON, CLOSE_ICON, SETTINGS_ICON } from './icons';
 import { getPopupStyles } from './styles';
 
 const POPUP_FONT_TEXT =
@@ -327,15 +327,13 @@ function renderTempleDealsPopup(
     button.type = 'button';
     button.appendChild(el('span', 'tw-popup-temple-card-label', msg('shopWithTempleCard')));
 
-    const chevron = el('span', 'tw-popup-temple-card-chevron');
-    chevron.setAttribute('aria-hidden', 'true');
-    button.appendChild(chevron);
+    button.insertAdjacentHTML('beforeend', CHEVRON_RIGHT_ICON);
 
     button.addEventListener('click', async () => {
       trackTempleDealsEvent(TEMPLE_DEALS_EVENTS.popupShopWithTempleCard, getOfferAnalyticsProperties(offer, domain));
 
       try {
-        await openFullPage(`#/?${OPEN_TEMPLE_CARD_PARAM}=true`);
+        await openFullPage(`#/?${CRYPTO_CARD_MODAL_PARAM}=true`);
       } catch (error) {
         console.error('Failed to open Temple Card:', error);
       }

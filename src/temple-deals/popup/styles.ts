@@ -220,7 +220,7 @@ export function getPopupStyles() {
     }
 
     .tw-popup-temple-card-btn {
-      --temple-card-gradient: linear-gradient(172.6deg, #FF5B00 2%, #F4BE38 104%);
+      --temple-card-gradient: linear-gradient(172.6deg, #FF5B00 2.06%, #F4BE38 103.52%);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -231,15 +231,15 @@ export function getPopupStyles() {
       border: 2px solid transparent;
       border-radius: 8px;
       background: linear-gradient(#fff, #fff) padding-box, var(--temple-card-gradient) border-box;
-      color: #FF5B00;
       font-size: 16px;
       font-weight: 600;
       line-height: 24px;
       cursor: pointer;
     }
 
-    .tw-popup-temple-card-btn:hover {
-      background: linear-gradient(#FFF5EE, #FFF5EE) padding-box, var(--temple-card-gradient) border-box;
+    .tw-popup-temple-card-btn:focus-visible {
+      outline: 2px solid #D94D00;
+      outline-offset: 2px;
     }
 
     .tw-popup-temple-card-label {
@@ -248,19 +248,7 @@ export function getPopupStyles() {
     }
 
     .tw-popup-temple-card-chevron {
-      display: grid;
-      place-items: center;
-      flex: 0 0 24px;
-      height: 24px;
-    }
-
-    .tw-popup-temple-card-chevron::before {
-      content: '';
-      width: 8px;
-      height: 8px;
-      border-top: 1.5px solid;
-      border-right: 1.5px solid;
-      transform: translateX(-2px) rotate(45deg);
+      flex-shrink: 0;
     }
 
     @media (forced-colors: active) {
@@ -270,6 +258,10 @@ export function getPopupStyles() {
 
       .tw-popup-temple-card-label {
         color: ButtonText;
+      }
+
+      .tw-popup-temple-card-chevron path {
+        fill: ButtonText;
       }
     }
   `;

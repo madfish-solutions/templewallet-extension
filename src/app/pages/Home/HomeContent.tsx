@@ -9,7 +9,7 @@ import { DepositModal } from 'app/templates/DepositModal';
 import { ExploreActionButtonsBar } from 'app/templates/ExploreActionButtons';
 import { KoloCardWidgetModal } from 'app/templates/KoloCard/KoloCardWidgetModal';
 import { toastSuccess } from 'app/toaster';
-import { OPEN_TEMPLE_CARD_PARAM } from 'lib/constants';
+import { CRYPTO_CARD_MODAL_PARAM } from 'lib/constants';
 import { useInitToastParams } from 'lib/temple/front/toasts-context';
 import { useBooleanState } from 'lib/ui/hooks';
 
@@ -23,7 +23,7 @@ export const HomeContent = () => {
 
   const [depositModalOpened, openDepositModal, closeDepositModal] = useBooleanState(false);
   const [cryptoCardModalOpened, openCryptoCardModal, closeCryptoCardModal] = useBooleanState(false);
-  const { value: openCardFromLink, setFalse: clearOpenCardFromLink } = useSearchParamsBoolean(OPEN_TEMPLE_CARD_PARAM);
+  const { value: openCardFromLink, setFalse: clearOpenCardFromLink } = useSearchParamsBoolean(CRYPTO_CARD_MODAL_PARAM);
 
   const handleCryptoCardClose = (): void => {
     closeCryptoCardModal();
