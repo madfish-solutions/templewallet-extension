@@ -13,6 +13,7 @@ export const TEMPLE_DEALS_EVENTS = {
   tagActivateCashback: 'Deals Tag / Activate Cashback',
   popupActivateBounty: 'Deals Pop-up / Activate Bounty',
   popupActivateCashback: 'Deals Pop-up / Activate Cashback',
+  popupShopWithTempleCard: 'Deals Pop-up / Shop with Temple Card',
   popupClose: 'Deals Pop-up / Close',
   popupSnooze: 'Deals Pop-up / Snooze',
   popupDisable: 'Deals Pop-up / Disable'

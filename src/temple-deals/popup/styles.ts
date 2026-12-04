@@ -218,5 +218,51 @@ export function getPopupStyles() {
       opacity: 0.7;
       cursor: not-allowed;
     }
+
+    .tw-popup-temple-card-btn {
+      --temple-card-gradient: linear-gradient(172.6deg, #FF5B00 2.06%, #F4BE38 103.52%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      width: 100%;
+      margin-top: 10px;
+      padding: 6px 10px;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      background: linear-gradient(#fff, #fff) padding-box, var(--temple-card-gradient) border-box;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 24px;
+      cursor: pointer;
+    }
+
+    .tw-popup-temple-card-btn:focus-visible {
+      outline: 2px solid #D94D00;
+      outline-offset: 2px;
+    }
+
+    .tw-popup-temple-card-label {
+      background: var(--temple-card-gradient) text;
+      color: transparent;
+    }
+
+    .tw-popup-temple-card-chevron {
+      flex-shrink: 0;
+    }
+
+    @media (forced-colors: active) {
+      .tw-popup-temple-card-btn {
+        border-color: ButtonText;
+      }
+
+      .tw-popup-temple-card-label {
+        color: ButtonText;
+      }
+
+      .tw-popup-temple-card-chevron path {
+        fill: ButtonText;
+      }
+    }
   `;
 }
