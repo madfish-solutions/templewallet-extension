@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import { SuspenseContainer } from 'app/atoms/SuspenseContainer';
+import { useSearchParamsBoolean } from 'app/hooks/use-search-params-boolean';
 import PageLayout from 'app/layouts/PageLayout';
 import { AppHeader } from 'app/templates/AppHeader';
 import { DAppConnectionRefsProvider } from 'app/templates/DAppConnection/dapp-connection-refs';
@@ -8,6 +9,7 @@ import { DepositModal } from 'app/templates/DepositModal';
 import { ExploreActionButtonsBar } from 'app/templates/ExploreActionButtons';
 import { KoloCardWidgetModal } from 'app/templates/KoloCard/KoloCardWidgetModal';
 import { toastSuccess } from 'app/toaster';
+import { OPEN_TEMPLE_CARD_PARAM } from 'lib/constants';
 import { useInitToastParams } from 'lib/temple/front/toasts-context';
 import { useBooleanState } from 'lib/ui/hooks';
 
@@ -21,6 +23,12 @@ export const HomeContent = () => {
 
   const [depositModalOpened, openDepositModal, closeDepositModal] = useBooleanState(false);
   const [cryptoCardModalOpened, openCryptoCardModal, closeCryptoCardModal] = useBooleanState(false);
+  const { value: openCardFromLink, setFalse: clearOpenCardFromLink } = useSearchParamsBoolean(OPEN_TEMPLE_CARD_PARAM);
+
+  const handleCryptoCardClose = (): void => {
+    closeCryptoCardModal();
+    if (openCardFromLink) clearOpenCardFromLink();
+  };
 
   useEffect(() => {
     if (!initToastParams) return;
@@ -52,7 +60,7 @@ export const HomeContent = () => {
         </DAppConnectionRefsProvider>
       </SuspenseContainer>
 
-      <KoloCardWidgetModal opened={cryptoCardModalOpened} onRequestClose={closeCryptoCardModal} />
+      <KoloCardWidgetModal opened={cryptoCardModalOpened || openCardFromLink} onRequestClose={handleCryptoCardClose} />
       <DepositModal opened={depositModalOpened} onRequestClose={closeDepositModal} />
     </PageLayout>
   );

@@ -4060,6 +4060,9 @@
   "activateBounty": {
     "message": "Activate Bounty"
   },
+  "shopWithTempleCard": {
+    "message": "Shop with Temple Card"
+  },
   "activating": {
     "message": "Activating..."
   },
