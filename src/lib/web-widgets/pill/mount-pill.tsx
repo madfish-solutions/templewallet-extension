@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { el } from 'lib/el';
 
 import type { DetectedRef, TagData } from '../engine/types';
-import { parseStatusId, USER_NAME, TWEET_TEXT } from '../x-dom/selectors';
+import { findPostText, parseStatusId, USER_NAME } from '../x-dom/selectors';
 
 import { Pill } from './Pill';
 import { PILL_STYLES } from './pill-styles';
@@ -18,8 +18,7 @@ export interface MountedPill {
   host: HTMLDivElement;
 }
 
-// Find the existing pills row inside this post, or create one between User-Name and tweetText
-const ensurePillsRow = (post: HTMLElement, userName: Element): HTMLElement => {
+const ensurePillsRow = (post: HTMLElement, text: HTMLElement): HTMLElement => {
   const existing = post.querySelector<HTMLElement>(`[${ROW_MARKER_ATTR}]`);
   if (existing) return existing;
 
@@ -30,7 +29,12 @@ const ensurePillsRow = (post: HTMLElement, userName: Element): HTMLElement => {
   row.style.gap = '6px';
   row.style.margin = '4px 0';
 
-  userName.parentElement?.insertBefore(row, userName.nextSibling);
+  const userName = post.querySelector(USER_NAME);
+  if (userName) {
+    userName.after(row);
+  } else {
+    text.before(row);
+  }
 
   return row;
 };
@@ -40,13 +44,12 @@ export const mountPill = (ref: DetectedRef, tagData: TagData): MountedPill | nul
 
   if (!post.isConnected) return null;
 
-  const userName = post.querySelector(USER_NAME);
-  const tweetText = post.querySelector(TWEET_TEXT);
-  if (!userName || !tweetText) return null;
+  const text = findPostText(post);
+  if (!text) return null;
 
   if (ref.statusId && parseStatusId(post) !== ref.statusId) return null;
 
-  const row = ensurePillsRow(post, userName);
+  const row = ensurePillsRow(post, text);
 
   const host = el('div');
   host.setAttribute(HOST_MARKER_ATTR, 'true');
