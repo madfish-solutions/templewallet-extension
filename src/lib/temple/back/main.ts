@@ -540,10 +540,18 @@ const processRequest = async (req: TempleRequest, port: Runtime.Port): Promise<T
 browser.runtime.onMessage.addListener(async (msg: any, sender: Runtime.MessageSender) => {
   try {
     switch (msg?.type) {
-      case ContentScriptType.UpdateAdsRules:
-        const { updateRulesStorage } = await importUpdateRulesStorageModule();
-        await updateRulesStorage()?.catch(() => {});
-        return;
+      case ContentScriptType.ResolveAdSelectors: {
+        if (sender.id !== browser.runtime.id || !sender.url || typeof msg.href !== 'string') return;
+        const url = new URL(msg.href);
+        if (url.origin !== new URL(sender.url).origin || !['http:', 'https:'].includes(url.protocol)) return;
+        const { resolveAdSelectors } = await importUpdateRulesStorageModule();
+        return await resolveAdSelectors(url.href, msg.cached);
+      }
+
+      case ContentScriptType.RefreshAdSelectors:
+        if (sender.id !== browser.runtime.id) return;
+        const { refreshAdSelectors } = await importUpdateRulesStorageModule();
+        return await refreshAdSelectors();
 
       case E2eMessageType.ResetRequest:
         return clearAsyncStorages().then(() => ({ type: E2eMessageType.ResetResponse }));

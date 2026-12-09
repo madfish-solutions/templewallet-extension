@@ -1,37 +1,73 @@
-import memoizee from 'memoizee';
+import browser from 'webextension-polyfill';
 
-import { importExtensionAdsModule } from 'lib/ads/import-extension-ads-module';
-import { ALL_ADS_RULES_STORAGE_KEY, ADS_RULES_UPDATE_INTERVAL } from 'lib/constants';
-import { fetchFromStorage } from 'lib/storage';
+import type { AdSelectorCacheState, ResolvedAdSelectors } from 'lib/ads/import-extension-ads-module';
+import { ContentScriptType } from 'lib/constants';
+import { IS_DEV_ENV } from 'lib/env';
 
-export const getRulesFromStorage = memoizee(
-  async (locationOrHref: Location | string) => {
-    try {
-      const { transformRawRules } = await importExtensionAdsModule();
-      const rulesStored = await fetchFromStorage(ALL_ADS_RULES_STORAGE_KEY);
+interface SelectorRequest {
+  type: ContentScriptType.ResolveAdSelectors;
+  href: string;
+  cached: AdSelectorCacheState[];
+}
 
-      if (!rulesStored) throw new Error('No rules for ads found');
+let cache: { href: string; response: Promise<ResolvedAdSelectors> } | undefined;
+let resolved: { hostname: string; variants: ResolvedAdSelectors[] } | undefined;
 
-      return transformRawRules(locationOrHref, rulesStored);
-    } catch (error) {
-      console.error(error);
-
-      return {
-        adPlacesRules: [],
-        permanentAdPlacesRules: [],
-        providersSelectors: [],
-        providersNegativeSelectors: [],
-        elementsToHideOrRemoveRules: [],
-        blacklistedHypelabCampaignsSlugs: [],
-        timestamp: 0
-      };
-    }
-  },
-  {
-    maxAge: ADS_RULES_UPDATE_INTERVAL,
-    normalizer: ([locationOrHref]) => (typeof locationOrHref === 'string' ? locationOrHref : locationOrHref.href),
-    promise: true
+const requestRules = async (href: string, variants: ResolvedAdSelectors[]): Promise<ResolvedAdSelectors> => {
+  const cached = variants.map(({ revision, disabled, genericDisabled }) => ({ revision, disabled, genericDisabled }));
+  const result = await browser.runtime.sendMessage<
+    SelectorRequest,
+    ResolvedAdSelectors | AdSelectorCacheState | undefined
+  >({
+    type: ContentScriptType.ResolveAdSelectors,
+    href,
+    cached
+  });
+  if (!result) throw new Error('No resolved ad selectors returned');
+  if (!('selectors' in result)) {
+    const rules = variants.find(
+      variant =>
+        variant.revision === result.revision &&
+        variant.disabled === result.disabled &&
+        variant.genericDisabled === result.genericDisabled
+    );
+    if (!rules) throw new Error('No cached ad selectors match the resolved page configuration');
+    return rules;
   }
-);
+  if (IS_DEV_ENV) {
+    console.info('[Temple Ads] selectors-resolved', {
+      hostname: new URL(href).hostname,
+      revision: result.revision,
+      disabled: result.disabled,
+      genericDisabled: result.genericDisabled,
+      selectorCount: result.selectors.length,
+      templeSelectors: result.selectors
+        .filter(rule => rule.origins.some(origin => origin.feedId === 'temple'))
+        .map(rule => rule.selector)
+    });
+  }
+  return result;
+};
 
-export const clearRulesCache = () => getRulesFromStorage.clear();
+export const getRulesFromStorage = async (href: string): Promise<ResolvedAdSelectors> => {
+  if (cache?.href === href) return cache.response;
+  const { hostname } = new URL(href);
+  const variants = resolved?.hostname === hostname ? resolved.variants : [];
+  const request = { href, response: requestRules(href, variants) };
+  cache = request;
+  try {
+    const rules = await request.response;
+    if (cache === request && !variants.includes(rules)) {
+      resolved = { hostname, variants: variants[0]?.revision === rules.revision ? [...variants, rules] : [rules] };
+    }
+    return rules;
+  } catch (error) {
+    if (cache === request) cache = undefined;
+    throw error;
+  }
+};
+
+export const clearRulesCache = (): void => {
+  cache = undefined;
+  resolved = undefined;
+};
