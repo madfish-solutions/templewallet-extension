@@ -33,7 +33,8 @@ const DefaultCollectibleListItemLayoutHOC = <
   chainKind: T,
   NetworkLogo: FC<NetworkLogoPropsBase<T>>,
   CollectibleItemImage: FC<
-    Pick<P, 'metadata' | 'assetSlug' | 'wrapperElemRef'> & Omit<P, keyof DefaultCollectibleListItemLayoutProps<T>>
+    Pick<P, 'metadata' | 'assetSlug' | 'chainId' | 'wrapperElemRef'> &
+      Omit<P, keyof DefaultCollectibleListItemLayoutProps<T>>
   >,
   useNetwork: (chainId: ChainId<T>) => ChainOfKind<T> | nullish,
   className?: string
@@ -83,19 +84,10 @@ const DefaultCollectibleListItemLayoutHOC = <
               <ScamTag />
             </div>
           )}
-          {!isVisible && (
-            <>
-              <div className="w-full h-full z-1 bg-grey-3" />
-              <div
-                className="absolute bottom-1 right-1 z-10 rounded-full bg-grey-2"
-                style={{ width: NETWORK_IMAGE_DEFAULT_SIZE, height: NETWORK_IMAGE_DEFAULT_SIZE }}
-              />
-            </>
-          )}
           {metadatasLoading && !metadata && isVisible && <CollectibleImageLoader />}
           {(!metadatasLoading || metadata) && isVisible && (
             <>
-              <CollectibleItemImage metadata={metadata} assetSlug={assetSlug} {...restProps} />
+              <CollectibleItemImage metadata={metadata} assetSlug={assetSlug} chainId={chainId} {...restProps} />
 
               {network && (
                 <NetworkLogo
@@ -121,7 +113,7 @@ const DefaultCollectibleListItemLayoutHOC = <
         )}
         {showDetails && !isVisible && (
           <div className="pt-1 w-full h-5">
-            <div className="w-full h-4 bg-grey-3 rounded" />
+            <div className="w-full h-4 bg-grey-4 rounded" />
           </div>
         )}
       </Link>
@@ -161,8 +153,15 @@ export const DefaultEvmListItemLayout = DefaultCollectibleListItemLayoutHOC<
 >(
   TempleChainKind.EVM,
   EvmNetworkLogo,
-  ({ metadata, inView }) => (
-    <EvmCollectibleItemImage shouldUseBlurredBg metadata={metadata} inView={inView} className="object-contain" />
+  ({ metadata, assetSlug, chainId, inView }) => (
+    <EvmCollectibleItemImage
+      shouldUseBlurredBg
+      metadata={metadata}
+      assetSlug={assetSlug}
+      chainId={chainId}
+      inView={inView}
+      className="object-contain"
+    />
   ),
   useEvmChainByChainId
 );

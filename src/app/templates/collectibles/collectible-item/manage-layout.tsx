@@ -41,7 +41,8 @@ const ManageCollectibleListItemLayoutHOC = <
 >(
   NetworkLogo: FC<NetworkLogoPropsBase<T>>,
   CollectibleItemImage: FC<
-    Pick<P, 'metadata' | 'assetSlug' | 'wrapperElemRef'> & Omit<P, keyof ManageCollectibleListItemLayoutProps<T>>
+    Pick<P, 'metadata' | 'assetSlug' | 'chainId' | 'wrapperElemRef'> &
+      Omit<P, keyof ManageCollectibleListItemLayoutProps<T>>
   >,
   toggleTokenStatus: (
     newStatus: 'enabled' | 'disabled',
@@ -98,10 +99,8 @@ const ManageCollectibleListItemLayoutHOC = <
               style={manageImgStyle}
               className="relative flex items-center justify-center rounded-8 overflow-hidden bg-grey-4"
             >
-              {isVisible ? (
-                <CollectibleItemImage metadata={metadata} assetSlug={assetSlug} {...restProps} />
-              ) : (
-                <div className="w-full h-full z-1 bg-grey-3" />
+              {isVisible && (
+                <CollectibleItemImage metadata={metadata} assetSlug={assetSlug} chainId={chainId} {...restProps} />
               )}
 
               {network && isVisible && (
@@ -111,12 +110,6 @@ const ManageCollectibleListItemLayoutHOC = <
                   className="absolute bottom-0.5 right-0.5 z-30"
                   withTooltip
                   tooltipPlacement="bottom"
-                />
-              )}
-              {network && !isVisible && (
-                <div
-                  className="absolute bottom-0.5 right-0.5 z-30 rounded-full bg-grey-2"
-                  style={{ width: NETWORK_IMAGE_DEFAULT_SIZE, height: NETWORK_IMAGE_DEFAULT_SIZE }}
                 />
               )}
             </div>
@@ -134,8 +127,8 @@ const ManageCollectibleListItemLayoutHOC = <
                 </>
               ) : (
                 <>
-                  <div className="w-20 h-5 mb-1 bg-grey-3 rounded" />
-                  <div className="w-20 h-4 bg-grey-3 rounded" />
+                  <div className="w-20 h-5 mb-1 bg-grey-4 rounded" />
+                  <div className="w-20 h-4 bg-grey-4 rounded" />
                 </>
               )}
             </div>
@@ -149,8 +142,8 @@ const ManageCollectibleListItemLayoutHOC = <
               </>
             ) : (
               <>
-                <div className="size-6 bg-grey-3 rounded" />
-                <div className="w-12 h-6 bg-grey-3 rounded" />
+                <div className="size-6 bg-grey-4 rounded" />
+                <div className="w-12 h-6 bg-grey-4 rounded" />
               </>
             )}
           </div>
@@ -190,7 +183,15 @@ export const ManageEvmListItemLayout = ManageCollectibleListItemLayoutHOC<
   ManageCollectibleListItemLayoutProps<TempleChainKind.EVM> & { inView: boolean }
 >(
   EvmNetworkLogo,
-  ({ metadata, inView }) => <EvmCollectibleItemImage metadata={metadata} inView={inView} className="object-cover" />,
+  ({ metadata, assetSlug, chainId, inView }) => (
+    <EvmCollectibleItemImage
+      metadata={metadata}
+      assetSlug={assetSlug}
+      chainId={chainId}
+      inView={inView}
+      className="object-cover"
+    />
+  ),
   (status, assetSlug, chainId, account) =>
     void dispatch(setEvmCollectibleStatusAction({ account, chainId, slug: assetSlug, status })),
   (assetSlug, chainId, account) =>

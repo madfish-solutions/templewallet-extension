@@ -4,10 +4,11 @@ import { getAddress } from 'viem';
 
 import { isNativeTokenAddress } from 'lib/apis/temple/endpoints/evm/api.utils';
 import { toTokenSlug } from 'lib/assets';
-import { storageConfig } from 'lib/store';
+import { stringStorageConfig } from 'lib/store';
 import { isPositiveCollectibleBalance, isPositiveTokenBalance } from 'lib/utils/evm.utils';
 
 import {
+  enableEvmCollectiblesAction,
   processLoadedEvmAssetsAction,
   putNewEvmCollectibleAction,
   putNewEvmTokenAction,
@@ -87,12 +88,23 @@ const evmAssetsReducer = createReducer<EvmAssetsStateInterface>(EvmAssetsInitial
 
     chainCollectibles[assetSlug] = { status: 'enabled', manual: true };
   });
+
+  builder.addCase(enableEvmCollectiblesAction, ({ collectibles }, { payload }) => {
+    const chainCollectibles = getChainRecords(collectibles, payload.publicKeyHash, payload.chainId);
+
+    for (const slug of payload.slugs) {
+      const stored = chainCollectibles[slug];
+      if (stored?.status === 'disabled' || stored?.status === 'removed') continue;
+      if (!stored) chainCollectibles[slug] = { status: 'enabled' };
+      else if (stored.status === 'idle') stored.status = 'enabled';
+    }
+  });
 });
 
 export const evmAssetsPersistedReducer = persistReducer(
   {
     key: 'root.evmAssets',
-    ...storageConfig
+    ...stringStorageConfig
   },
   evmAssetsReducer
 );
