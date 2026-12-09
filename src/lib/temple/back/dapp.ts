@@ -1,5 +1,5 @@
 import { localForger, Uint8ArrayConsumer, valueDecoder } from '@taquito/local-forging';
-import { emitMicheline, Expr } from '@taquito/michel-codec';
+import { emitMicheline } from '@taquito/michel-codec';
 import { TezosOperationError } from '@taquito/taquito';
 import {
   TempleDAppMessageType,
@@ -298,7 +298,7 @@ const generatePromisifySign = async (resolve: any, reject: any, dApp: TezosDAppS
       }
     } else {
       const value = valueDecoder(Uint8ArrayConsumer.fromHexString(req.payload.slice(2)));
-      const parsed = emitMicheline(value as Expr, {
+      const parsed = emitMicheline(value, {
         indent: '  ',
         newline: '\n'
       }).slice(1, -1);

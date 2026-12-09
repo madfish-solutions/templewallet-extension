@@ -33,7 +33,6 @@ import { APP_TITLE } from 'lib/constants';
 import { fetchFromStorage, putToStorage, removeFromStorage } from 'lib/storage';
 
 export { ErrorType, NetworkType, PermissionScope, SigningType };
-export type { AppMetadata, Network };
 
 export type Request =
   | PermissionRequest
