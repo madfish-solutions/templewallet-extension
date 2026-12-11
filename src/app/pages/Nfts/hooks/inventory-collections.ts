@@ -54,6 +54,8 @@ const collectionFromCard = ({
  * A card keeps its owned count when only part of its tokens are loaded.
  * Tokens the account removed or disabled come off that count, and a card with nothing left is left out.
  * While searching, a card with no matching token is left out.
+ * A collection that only OpenSea reports is left out once the owner list is fully loaded:
+ * the list has none of its tokens, so the grid would never show them.
  */
 export const alchemyInventoryCollections = (
   chainId: number,
@@ -72,7 +74,15 @@ export const alchemyInventoryCollections = (
 
       return true;
     });
+  const listedContracts = new Set(inventory.contracts.map(contract => contract.address.toLowerCase()));
+  const isAbsentFromOwnerList = (card: (typeof cards)[number]) => {
+    if (inventory.nftPageKey || card.slugs.length > 0) return false;
+
+    return !card.contractAddresses.some(address => listedContracts.has(address));
+  };
   const entries = cards.flatMap(card => {
+    if (isAbsentFromOwnerList(card)) return [];
+
     const visible = visibleSlugs(card.slugs);
     const hiddenOnCard = card.slugs.filter(isExcluded).length;
     const ownedCount = Math.max(0, card.ownedCount - hiddenOnCard);
