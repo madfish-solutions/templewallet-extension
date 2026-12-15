@@ -32,6 +32,7 @@ interface Props {
   isBridge?: boolean;
   onClick?: EmptyFn;
   addressChip?: ReactElement | null;
+  title?: string;
 }
 
 export interface ActivityItemBaseAssetProp {
@@ -58,10 +59,12 @@ export const ActivityOperationBaseComponent = memo<Props>(
     isShielded,
     isBridge,
     onClick,
-    addressChip
+    addressChip,
+    title
   }) => {
     const isForEvm = chain.kind === TempleChainKind.EVM;
     const bridgeCounterpart = isBridge ? (isForEvm ? 'Tezos' : 'Etherlink') : undefined;
+    const hideAssetIcon = Boolean(withoutAssetIcon) && !title;
 
     const assetSlug = asset
       ? isForEvm
@@ -158,7 +161,7 @@ export const ActivityOperationBaseComponent = memo<Props>(
     const isNFT = Boolean(asset?.nft);
 
     const faceIconJsx = useMemo(() => {
-      if (withoutAssetIcon || !assetSlug)
+      if (hideAssetIcon || !assetSlug)
         return (
           <div className="w-full h-full flex items-center justify-center bg-grey-4">
             <IconBase Icon={getIconByKind(kind, transferType, isBridge)} className="text-grey-1" />
@@ -188,31 +191,20 @@ export const ActivityOperationBaseComponent = memo<Props>(
           fallback={placeholderJsx}
         />
       );
-    }, [
-      chain,
-      isForEvm,
-      withoutAssetIcon,
-      kind,
-      transferType,
-      isBridge,
-      asset?.iconURL,
-      asset?.symbol,
-      isNFT,
-      assetSlug
-    ]);
+    }, [chain, isForEvm, hideAssetIcon, kind, transferType, isBridge, asset?.iconURL, asset?.symbol, isNFT, assetSlug]);
 
     return (
       <div className="z-1 relative group flex gap-x-2 p-2 rounded-lg hover:bg-secondary-low">
         <div className="relative shrink-0 flex items-center justify-center w-10 h-10">
           {kind === 'bundle' ? (
-            <BundleIconsStack withoutAssetIcon={withoutAssetIcon} isNFT={isNFT}>
+            <BundleIconsStack withoutAssetIcon={hideAssetIcon} isNFT={isNFT}>
               {faceIconJsx}
             </BundleIconsStack>
           ) : (
             <div className={clsx('w-9 h-9 overflow-hidden', isNFT ? 'rounded-lg' : 'rounded-full')}>{faceIconJsx}</div>
           )}
 
-          {withoutAssetIcon ? null : isForEvm ? (
+          {hideAssetIcon ? null : isForEvm ? (
             <EvmNetworkLogo chainId={chain.chainId} size={16} className="absolute bottom-0 right-0" withTooltip />
           ) : (
             <TezosNetworkLogo chainId={chain.chainId} size={16} className="absolute bottom-0 right-0" withTooltip />
@@ -224,7 +216,7 @@ export const ActivityOperationBaseComponent = memo<Props>(
             <div className="shrink-0 flex items-center gap-x-1">
               {isShielded && <IconBase Icon={LockShieldSvg} size={16} className="-m-1 text-grey-1" />}
 
-              <span className="text-font-medium">{getTitleByKind(kind, transferType, bridgeCounterpart)}</span>
+              <span className="text-font-medium">{title ?? getTitleByKind(kind, transferType, bridgeCounterpart)}</span>
 
               <StatusTag status={status} />
             </div>

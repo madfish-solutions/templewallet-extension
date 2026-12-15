@@ -9,6 +9,8 @@ import { useGetTezosActiveBlockExplorer } from 'temple/front/ready';
 import { makeBlockExplorerHref } from 'temple/front/use-block-explorers';
 import { TempleChainKind } from 'temple/types';
 
+import { presentTezosActivityOperations } from '../present-tezos-operations';
+
 import { ActivityOperationBaseComponent } from './ActivityOperationBase';
 import { BundleModalContent } from './BundleModal';
 import { TezosActivityOperationComponent, buildTezosOperationAsset } from './TezosActivityOperation';
@@ -68,14 +70,22 @@ const TezosActivityBatchComponent = memo<BatchProps>(({ activity, chain, assetSl
   const [expanded, , , toggleExpanded] = useBooleanState(false);
 
   const { hash, operations, status } = activity;
+  const presented = presentTezosActivityOperations(operations);
 
   const getMetadata = useGetAssetMetadataForTezosBatch(chain.chainId);
 
   const batchAsset = useMemoWithCompare(() => {
-    const face = getTezosBundleFace(operations, assetSlug, slug => Boolean(getMetadata(slug)));
+    const face = getTezosBundleFace(presented, assetSlug, slug => Boolean(getMetadata(slug)));
 
     return face && buildTezosOperationAsset(face.slug, getMetadata(face.slug), face.amountSigned);
-  }, [getMetadata, operations, assetSlug]);
+  }, [getMetadata, presented, assetSlug]);
+
+  /* const cashbackOperation = presented.find(
+    operation =>
+      operation.title === TEMPLE_CASHBACK_ACTIVITY_TITLE &&
+      operation.kind === ActivityOperKindEnum.transfer &&
+      operation.assetSlug === assetSlug
+  ); */
 
   return (
     <>
@@ -89,12 +99,13 @@ const TezosActivityBatchComponent = memo<BatchProps>(({ activity, chain, assetSl
         withoutAssetIcon={Boolean(assetSlug)}
         isShielded={operations.some(isShieldedTezosOperation)}
         onClick={toggleExpanded}
+        // title={cashbackOperation?.title}
       />
 
       <PageModal title="Bundle" opened={expanded} onRequestClose={toggleExpanded} shouldChangeBottomShift={false}>
         {() => (
           <BundleModalContent addedAt={activity.addedAt} blockExplorerUrl={blockExplorerUrl}>
-            {operations.map((operation, j) => (
+            {presented.map((operation, j) => (
               <TezosActivityOperationComponent
                 key={`${hash}-${j}`}
                 hash={hash}
