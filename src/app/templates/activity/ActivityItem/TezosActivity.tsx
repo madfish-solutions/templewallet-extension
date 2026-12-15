@@ -80,13 +80,6 @@ const TezosActivityBatchComponent = memo<BatchProps>(({ activity, chain, assetSl
     return face && buildTezosOperationAsset(face.slug, getMetadata(face.slug), face.amountSigned);
   }, [getMetadata, presented, assetSlug]);
 
-  /* const cashbackOperation = presented.find(
-    operation =>
-      operation.title === TEMPLE_CASHBACK_ACTIVITY_TITLE &&
-      operation.kind === ActivityOperKindEnum.transfer &&
-      operation.assetSlug === assetSlug
-  ); */
-
   return (
     <>
       <ActivityOperationBaseComponent
@@ -99,7 +92,6 @@ const TezosActivityBatchComponent = memo<BatchProps>(({ activity, chain, assetSl
         withoutAssetIcon={Boolean(assetSlug)}
         isShielded={operations.some(isShieldedTezosOperation)}
         onClick={toggleExpanded}
-        // title={cashbackOperation?.title}
       />
 
       <PageModal title="Bundle" opened={expanded} onRequestClose={toggleExpanded} shouldChangeBottomShift={false}>
