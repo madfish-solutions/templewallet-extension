@@ -268,6 +268,6 @@
     "ws@^8": "^8.21.0"
   },
   "optionalDependencies": {
-    "@temple-wallet/extension-ads": "22.1.1"
+    "@temple-wallet/extension-ads": "23.0.0"
   }
 }

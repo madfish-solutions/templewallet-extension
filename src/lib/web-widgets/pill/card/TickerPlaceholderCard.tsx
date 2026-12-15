@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import clsx from 'clsx';
 
@@ -211,7 +211,7 @@ export const TickerPlaceholderCard = ({ tagData, onClose }: TickerPlaceholderCar
   const resolvedAsset = resolved && resolved.resolved ? resolved : null;
   const swappableTarget = resolvedAsset && resolvedAsset.swappable ? resolvedAsset : null;
   const ctaResolving = resolved === null || (resolvedAsset != null && !buyChecked);
-  const buyTokenRef = useMemo(() => (resolvedAsset ? toBuyTokenRef(resolvedAsset.assetSlug) : null), [resolvedAsset]);
+  const buyTokenRef = resolvedAsset ? toBuyTokenRef(resolvedAsset.assetSlug) : null;
 
   return (
     <div className="tw-card">
