@@ -12,7 +12,7 @@ import {
   SWAP_CASHBACK_RATIO
 } from 'lib/route3/constants';
 
-export type PresentedTezosOperation = TezosOperation & { title?: string };
+type PresentedTezosOperation = TezosOperation & { title?: string };
 
 interface CollapsedTezosOperation {
   operation: TezosOperation;
