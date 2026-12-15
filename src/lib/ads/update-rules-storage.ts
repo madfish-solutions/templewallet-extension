@@ -11,6 +11,7 @@ import {
 } from './import-extension-ads-module';
 import {
   checksumSelectorText,
+  countSelectorRules,
   SELECTOR_FEEDS,
   SELECTOR_STORAGE_VERSION,
   SelectorFeedRefreshState,
@@ -166,10 +167,10 @@ const refresh = async (): Promise<SelectorRefreshResult> => {
         countChange = 0;
         if (checksum !== saved?.checksum) {
           const parsed = adsModule.parseSelectorFeed(text, feed.id, isTempleFeed);
-          const count = parsed.rules.filter(rule => rule.kind === 'selector').length;
+          const count = countSelectorRules(parsed.rules);
           if (isTempleFeed ? parsed.rules.length + parsed.pageExceptions.length === 0 : count === 0)
             throw new Error('Feed contains no selectors');
-          countChange = count - (saved?.parsed.rules.filter(rule => rule.kind === 'selector').length ?? 0);
+          countChange = count - (saved ? countSelectorRules(saved.parsed.rules) : 0);
           next = await compileSelectorStorage({ ...next.feeds, [feed.id]: { parsed, checksum } });
         }
       }

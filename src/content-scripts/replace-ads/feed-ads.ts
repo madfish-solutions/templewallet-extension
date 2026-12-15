@@ -147,7 +147,7 @@ const renderFeedAd = async (
   try {
     observer.observe(parent, { childList: true });
     parent.insertBefore(mount, original);
-    const results = await executeAdsActions(
+    const results: PromiseSettledResult<void>[] = await executeAdsActions(
       [
         {
           type: AdActionType.SimpleInsertAd,

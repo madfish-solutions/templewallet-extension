@@ -13,6 +13,14 @@ const TEMPLE_SELECTOR_FORMAT_VERSION = 1;
 export const supportsTempleSelectorFeed = (adsModule: object): boolean =>
   Reflect.get(adsModule, 'TEMPLE_SELECTOR_FORMAT_VERSION') === TEMPLE_SELECTOR_FORMAT_VERSION;
 
+export const countSelectorRules = (rules: { kind: string }[]): number => {
+  let count = 0;
+  for (const rule of rules) {
+    if (rule.kind === 'selector') count++;
+  }
+  return count;
+};
+
 interface SelectorFeedDefinition {
   id: string;
   url: string;

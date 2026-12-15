@@ -1,6 +1,7 @@
 import { importExtensionAdsModule } from './import-extension-ads-module';
 import {
   checksumSelectorText,
+  countSelectorRules,
   SELECTOR_FEEDS,
   SELECTOR_STORAGE_VERSION,
   SelectorFeedContent,
@@ -77,10 +78,8 @@ export const compileSelectorStorage = async (feeds: Record<string, SelectorFeedC
     snapshot: inputs.versions
   };
   const { rules, pageExceptions } = await combineSelectorRules(inputs);
-  if (
-    rules.length + pageExceptions.length > SELECTOR_LIMITS.rules ||
-    rules.filter(rule => rule.kind !== 'selector').length + pageExceptions.length > SELECTOR_LIMITS.exceptions
-  ) {
+  const totalRules = rules.length + pageExceptions.length;
+  if (totalRules > SELECTOR_LIMITS.rules || totalRules - countSelectorRules(rules) > SELECTOR_LIMITS.exceptions) {
     throw new Error('Aggregate selector rule limit');
   }
   if (new TextEncoder().encode(JSON.stringify(storage)).length > SELECTOR_LIMITS.snapshotBytes)

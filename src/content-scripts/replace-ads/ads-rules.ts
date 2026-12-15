@@ -4,6 +4,11 @@ import type { AdSelectorCacheState, ResolvedAdSelectors } from 'lib/ads/import-e
 import { ContentScriptType } from 'lib/constants';
 import { IS_DEV_ENV } from 'lib/env';
 
+interface SelectorForLogging {
+  selector: string;
+  origins: { feedId: string }[];
+}
+
 interface SelectorRequest {
   type: ContentScriptType.ResolveAdSelectors;
   href: string;
@@ -35,13 +40,14 @@ const requestRules = async (href: string, variants: ResolvedAdSelectors[]): Prom
     return rules;
   }
   if (IS_DEV_ENV) {
+    const selectors: SelectorForLogging[] = result.selectors;
     console.info('[Temple Ads] selectors-resolved', {
       hostname: new URL(href).hostname,
       revision: result.revision,
       disabled: result.disabled,
       genericDisabled: result.genericDisabled,
-      selectorCount: result.selectors.length,
-      templeSelectors: result.selectors
+      selectorCount: selectors.length,
+      templeSelectors: selectors
         .filter(rule => rule.origins.some(origin => origin.feedId === 'temple'))
         .map(rule => rule.selector)
     });

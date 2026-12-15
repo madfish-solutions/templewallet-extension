@@ -84,6 +84,8 @@ let nextRulesRefreshAt = 0;
 let activeAdsModule: Awaited<ReturnType<typeof importExtensionAdsModule>> | undefined;
 let observedAttributesKey: string | undefined;
 
+const onCandidateChange = (root?: HTMLElement): void => scheduler?.request(root);
+
 const observePublisherMutations = (protectedSelectors: string[] = []): void => {
   const attributes = new Set([
     'class',
@@ -170,7 +172,7 @@ const updateAdsActionTriggers = () => {
         error => console.error('Replacing Ads error:', error)
       );
       if (inBrowserAdsEnabled) {
-        adsModule.configureWebsiteAdsLifecycle(root => scheduler?.request(root));
+        adsModule.configureWebsiteAdsLifecycle(onCandidateChange);
       }
       documentObserver = new MutationObserver(mutations => {
         scheduler?.requestMutations(getPublisherMutationRoots(mutations, resolveTextMutationRoot));
@@ -274,7 +276,7 @@ const scanAds = async (request: AdsScanRequest, scanGeneration: number) => {
     observedRouteKey = href;
     adsModule.restoreWebsiteAds();
     restoreFeedAds();
-    if (websiteAdsEnabled) adsModule.configureWebsiteAdsLifecycle(root => scheduler?.request(root));
+    if (websiteAdsEnabled) adsModule.configureWebsiteAdsLifecycle(onCandidateChange);
     request = {};
   }
   if (websiteAdsEnabled) {
