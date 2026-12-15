@@ -64,7 +64,6 @@ export const ActivityOperationBaseComponent = memo<Props>(
   }) => {
     const isForEvm = chain.kind === TempleChainKind.EVM;
     const bridgeCounterpart = isBridge ? (isForEvm ? 'Tezos' : 'Etherlink') : undefined;
-    const hideAssetIcon = Boolean(withoutAssetIcon) && !title;
 
     const assetSlug = asset
       ? isForEvm
@@ -161,7 +160,7 @@ export const ActivityOperationBaseComponent = memo<Props>(
     const isNFT = Boolean(asset?.nft);
 
     const faceIconJsx = useMemo(() => {
-      if (hideAssetIcon || !assetSlug)
+      if (withoutAssetIcon || !assetSlug)
         return (
           <div className="w-full h-full flex items-center justify-center bg-grey-4">
             <IconBase Icon={getIconByKind(kind, transferType, isBridge)} className="text-grey-1" />
@@ -191,20 +190,31 @@ export const ActivityOperationBaseComponent = memo<Props>(
           fallback={placeholderJsx}
         />
       );
-    }, [chain, isForEvm, hideAssetIcon, kind, transferType, isBridge, asset?.iconURL, asset?.symbol, isNFT, assetSlug]);
+    }, [
+      chain,
+      isForEvm,
+      withoutAssetIcon,
+      kind,
+      transferType,
+      isBridge,
+      asset?.iconURL,
+      asset?.symbol,
+      isNFT,
+      assetSlug
+    ]);
 
     return (
       <div className="z-1 relative group flex gap-x-2 p-2 rounded-lg hover:bg-secondary-low">
         <div className="relative shrink-0 flex items-center justify-center w-10 h-10">
           {kind === 'bundle' ? (
-            <BundleIconsStack withoutAssetIcon={hideAssetIcon} isNFT={isNFT}>
+            <BundleIconsStack withoutAssetIcon={withoutAssetIcon} isNFT={isNFT}>
               {faceIconJsx}
             </BundleIconsStack>
           ) : (
             <div className={clsx('w-9 h-9 overflow-hidden', isNFT ? 'rounded-lg' : 'rounded-full')}>{faceIconJsx}</div>
           )}
 
-          {hideAssetIcon ? null : isForEvm ? (
+          {withoutAssetIcon ? null : isForEvm ? (
             <EvmNetworkLogo chainId={chain.chainId} size={16} className="absolute bottom-0 right-0" withTooltip />
           ) : (
             <TezosNetworkLogo chainId={chain.chainId} size={16} className="absolute bottom-0 right-0" withTooltip />
