@@ -11,10 +11,11 @@ import DisableOutlinesForClick from 'app/a11y/DisableOutlinesForClick';
 import RootSuspenseFallback from 'app/a11y/RootSuspenseFallback';
 import ConfirmPage from 'app/ConfirmPage';
 import { AppEnvProvider, WindowType } from 'app/env';
-import ErrorBoundary from 'app/ErrorBoundary';
+import ErrorBoundary, { ErrorTrigger } from 'app/ErrorBoundary';
 import { useSyncConfirmationIdToUrl } from 'app/hooks/use-sync-confirmation-id-to-url';
 import Dialogs from 'app/layouts/Dialogs';
 import { PageRouter } from 'app/PageRouter';
+import { IS_DEV_ENV } from 'lib/env';
 import { TempleProvider, useTempleClient } from 'lib/temple/front';
 import { DialogsProvider } from 'lib/ui/dialog';
 import * as Woozie from 'lib/woozie';
@@ -30,7 +31,11 @@ interface Props extends PropsWithChildren {
 }
 
 export const App: FC<Props> = ({ env }) => (
-  <ErrorBoundary whileMessage="booting a wallet" className="min-h-screen">
+  <ErrorBoundary
+    whileMessage="booting a wallet"
+    layout={env.windowType === WindowType.FullPage && !env.confirmWindow ? 'full-page' : 'window'}
+  >
+    {IS_DEV_ENV && <ErrorTrigger code="Digit1" />}
     <DialogsProvider>
       <Suspense fallback={<RootSuspenseFallback />}>
         <AppProvider env={env}>

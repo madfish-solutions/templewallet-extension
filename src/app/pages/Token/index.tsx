@@ -6,6 +6,7 @@ import { IconBase } from 'app/atoms';
 import { PageModal } from 'app/atoms/PageModal';
 import { SuspenseContainer } from 'app/atoms/SuspenseContainer';
 import { useAppEnv } from 'app/env';
+import { ErrorTrigger } from 'app/ErrorBoundary';
 import { ReactComponent as InfoSvg } from 'app/icons/base/info.svg';
 import { ContentContainer } from 'app/layouts/containers';
 import PageLayout, { PageLayoutProps } from 'app/layouts/PageLayout';
@@ -15,6 +16,7 @@ import { DepositModal } from 'app/templates/DepositModal';
 import { ExploreActionButtonsBar } from 'app/templates/ExploreActionButtons';
 import { isTezAsset, TEMPLE_TOKEN_SLUG } from 'lib/assets';
 import { EVM_TOKEN_SLUG } from 'lib/assets/defaults';
+import { IS_DEV_ENV } from 'lib/env';
 import { useEvmCategorizedAssetMetadata, useCategorizedTezosAssetMetadata } from 'lib/metadata';
 import { ETHEREUM_HOODI_CHAIN_ID, ETHEREUM_MAINNET_CHAIN_ID } from 'lib/temple/types';
 import { useBooleanState } from 'lib/ui/hooks';
@@ -103,6 +105,7 @@ const TezosTokenPage: FC<TezosTokenPageProps> = ({ chainId, assetSlug }) => {
         </div>
 
         <SuspenseContainer key={`${chainId}/${assetSlug}`}>
+          {IS_DEV_ENV && <ErrorTrigger code="Digit3" />}
           <ContentContainer withShadow={false}>
             <ActivityListContainer chainId={chainId} assetSlug={assetSlug}>
               <TezosActivityList tezosChainId={chainId} assetSlug={assetSlug} />
@@ -163,6 +166,7 @@ const EvmTokenPage: FC<EvmTokenPageProps> = ({ chainId, assetSlug }) => {
         </div>
 
         <SuspenseContainer key={`${chainId}/${assetSlug}`}>
+          {IS_DEV_ENV && <ErrorTrigger code="Digit3" />}
           <ContentContainer withShadow={false}>
             <ActivityListContainer chainId={chainId} assetSlug={assetSlug}>
               <EvmActivityList chainId={chainId} assetSlug={assetSlug} />
