@@ -13,7 +13,7 @@ import {
   getOpenseaAccountCollections,
   NftAddressBalanceNftResponse
 } from 'lib/apis/temple/endpoints/evm';
-import { AlchemyChainID } from 'lib/apis/temple/endpoints/evm/alchemy';
+import { AlchemyChainID, NftsResponse } from 'lib/apis/temple/endpoints/evm/alchemy';
 import { isGoldrushChainId } from 'lib/apis/temple/endpoints/evm/api.utils';
 import { isAbortError, readRetryAfterMs, withRateLimitRetry } from 'lib/apis/utils';
 import { delayUnlessAborted } from 'lib/utils/delay-unless-aborted';
@@ -128,12 +128,53 @@ const settledOrThrow = <T>(result: PromiseSettledResult<T>) => {
   if (result.status === 'rejected' && isAbortError(result.reason)) throw result.reason;
 };
 
-const readOwnerNfts = async (account: HexString, chainId: AlchemyChainID, signal: AbortSignal) => {
+const OWNER_NFTS_READ_TARGET = 50;
+const OWNER_NFT_PAGES_PER_READ = 3;
+
+/** Pages the latest stored first read of a chain covered. A refresh that covered fewer would lose their tokens. */
+const firstReadPagesByChain = new Map<string, number>();
+
+const withFollowingOwnerNftPages = async (
+  first: NftsResponse,
+  account: HexString,
+  chainId: AlchemyChainID,
+  signal: AbortSignal,
+  minPages = 1
+) => {
+  let ownedNfts = first.ownedNfts;
+  let pageKey = first.pageKey;
+  let pages = 1;
+
+  while (
+    pageKey &&
+    pages < OWNER_NFT_PAGES_PER_READ &&
+    (pages < minPages || ownedNfts.length < OWNER_NFTS_READ_TARGET)
+  ) {
+    try {
+      const next = await withRateLimitRetry(
+        () => getAlchemyNftsByOwner(chainId, account, true, pageKey, undefined, signal, ALCHEMY_NFT_EXCLUDE_SPAM),
+        signal
+      );
+      ownedNfts = ownedNfts.concat(next.ownedNfts);
+      pageKey = next.pageKey;
+      pages++;
+    } catch (error) {
+      if (isAbortError(error)) throw error;
+      console.error(error);
+
+      break;
+    }
+  }
+
+  return { response: { ...first, ownedNfts, pageKey }, pages };
+};
+
+const readOwnerNfts = async (account: HexString, chainId: AlchemyChainID, signal: AbortSignal, minPages: number) => {
   let lastError: unknown;
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      return await getAlchemyNftsByOwner(
+      const first = await getAlchemyNftsByOwner(
         chainId,
         account,
         true,
@@ -142,6 +183,8 @@ const readOwnerNfts = async (account: HexString, chainId: AlchemyChainID, signal
         signal,
         ALCHEMY_NFT_EXCLUDE_SPAM
       );
+
+      return await withFollowingOwnerNftPages(first, account, chainId, signal, minPages);
     } catch (error) {
       if (isAbortError(error)) throw error;
 
@@ -248,9 +291,11 @@ const readChainInventory = async (
         return undefined;
       })
     : Promise.resolve(undefined);
+  const pagesKey = `${account}:${chainId}`;
+  const pagesReadBefore = firstReadPagesByChain.get(pagesKey) ?? 1;
   const [contractsResult, nftsResult, collectionsResult, goldrushResult] = await Promise.allSettled([
     withRateLimitRetry(() => getNftAlchemyContractsByOwner(chainId, account, signal, ALCHEMY_NFT_EXCLUDE_SPAM), signal),
-    readOwnerNfts(account, chainId, signal),
+    readOwnerNfts(account, chainId, signal, pagesReadBefore),
     readAccountCollections(chainId, account, signal),
     goldrushResponse
   ]);
@@ -261,7 +306,7 @@ const readChainInventory = async (
 
   const contracts =
     contractsResult.status === 'fulfilled' ? contractsFromResponse(contractsResult.value) : (previous?.contracts ?? []);
-  const nfts = nftsResult.status === 'fulfilled' ? nftsResult.value : undefined;
+  const nftsRead = nftsResult.status === 'fulfilled' ? nftsResult.value : undefined;
   const collections = collectionsResult.status === 'fulfilled' ? collectionsFromResponse(collectionsResult.value) : [];
   const goldrushData = goldrushResult.status === 'fulfilled' ? goldrushResult.value : undefined;
   if (goldrushData) rememberGoldrushContractBalances(account, chainId, goldrushBalanceByContract(goldrushData));
@@ -275,6 +320,7 @@ const readChainInventory = async (
     if (!goldrush.fetched) return [];
 
     forgetPreservedLoadedNfts(account, chainId);
+    firstReadPagesByChain.delete(pagesKey);
 
     const inventory: EvmChainCollectiblesInventory = {
       settled: true,
@@ -291,8 +337,10 @@ const readChainInventory = async (
     ];
   };
 
-  if (!nfts) return replaceWithGoldrush();
+  if (!nftsRead) return replaceWithGoldrush();
+  if (previous && nftsRead.pages < pagesReadBefore && nftsRead.response.pageKey) return [];
 
+  const nfts = nftsRead.response;
   const collected = collectAlchemyNfts(nfts.ownedNfts);
   const goldrush = goldrushData ? inventoryFromGoldrush(goldrushData) : undefined;
   const sourced = goldrush
@@ -352,6 +400,7 @@ const readChainInventory = async (
     collections,
     loaded: withSingleSource.collected.loaded
   };
+  firstReadPagesByChain.set(pagesKey, nftsRead.pages);
 
   return [
     ...publishCollected(account, chainId, withSingleSource.collected),
@@ -363,22 +412,21 @@ const readNftPage = async (
   account: HexString,
   chainId: number,
   pageKey: string | undefined,
-  contractAddresses: string[] | undefined,
-  replacePageKey: boolean,
   signal: AbortSignal,
   alreadyLoaded: readonly string[]
 ): Promise<Action[]> => {
   if (!isAlchemyChainId(chainId)) return [];
 
-  const page = await getAlchemyNftsByOwner(
+  const requested = await getAlchemyNftsByOwner(
     chainId,
     account,
     true,
     pageKey,
-    contractAddresses,
+    undefined,
     signal,
     ALCHEMY_NFT_EXCLUDE_SPAM
   );
+  const { response: page } = await withFollowingOwnerNftPages(requested, account, chainId, signal);
   const collected = collectAlchemyNfts(page.ownedNfts);
 
   rememberLoadedBeyondFirstPage(
@@ -395,7 +443,7 @@ const readNftPage = async (
       chainId,
       loaded: collected.loaded,
       nftPageKey: page.pageKey,
-      replacePageKey
+      replacePageKey: true
     })
   ];
 };
@@ -480,15 +528,7 @@ export const loadNextPageEpic: Epic<Action, Action, RootState> = (action$, state
         ) ?? [];
 
       return from(
-        readNftPage(
-          payload.account,
-          payload.chainId,
-          payload.pageKey,
-          undefined,
-          true,
-          controller.signal,
-          alreadyLoaded
-        )
+        readNftPage(payload.account, payload.chainId, payload.pageKey, controller.signal, alreadyLoaded)
       ).pipe(
         mergeMap(actions => from(actions)),
         catchError(error => {
