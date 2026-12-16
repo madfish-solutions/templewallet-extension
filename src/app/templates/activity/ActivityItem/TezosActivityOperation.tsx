@@ -26,7 +26,7 @@ export const TezosActivityOperationComponent = memo<Props>(
   ({ hash, operation, chain, blockExplorerUrl, status, withoutAssetIcon, withoutOperHashChip }) => {
     const assetSlug = operation?.assetSlug;
     const assetMetadata = useGenericTezosAssetMetadata(assetSlug ?? '', chain.chainId);
-    const title = operation ? presentTezosActivityOperations([operation]).at(0)?.title : undefined;
+    const faceKind = operation ? presentTezosActivityOperations([operation]).at(0)?.faceKind : undefined;
 
     const asset = useMemo(
       () => (assetSlug ? buildTezosOperationAsset(assetSlug, assetMetadata, operation.amountSigned) : undefined),
@@ -40,7 +40,7 @@ export const TezosActivityOperationComponent = memo<Props>(
 
     return (
       <ActivityOperationBaseComponent
-        kind={operation?.kind ?? ActivityOperKindEnum.interaction}
+        kind={faceKind ?? operation?.kind ?? ActivityOperKindEnum.interaction}
         transferType={getActivityOperTransferType(operation)}
         hash={hash}
         chain={chain}
@@ -51,7 +51,6 @@ export const TezosActivityOperationComponent = memo<Props>(
         isShielded={isShieldedTezosOperation(operation)}
         isBridge={isBridgeOperation(operation)}
         addressChip={addressChip}
-        title={title}
       />
     );
   }

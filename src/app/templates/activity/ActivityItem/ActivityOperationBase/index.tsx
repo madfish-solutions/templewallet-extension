@@ -32,7 +32,6 @@ interface Props {
   isBridge?: boolean;
   onClick?: EmptyFn;
   addressChip?: ReactElement | null;
-  title?: string;
 }
 
 export interface ActivityItemBaseAssetProp {
@@ -59,8 +58,7 @@ export const ActivityOperationBaseComponent = memo<Props>(
     isShielded,
     isBridge,
     onClick,
-    addressChip,
-    title
+    addressChip
   }) => {
     const isForEvm = chain.kind === TempleChainKind.EVM;
     const bridgeCounterpart = isBridge ? (isForEvm ? 'Tezos' : 'Etherlink') : undefined;
@@ -110,7 +108,11 @@ export const ActivityOperationBaseComponent = memo<Props>(
       if (!assetSlug) return null;
 
       const amountForFiat =
-        kind === 'bundle' || kind === ActivityOperKindEnum.transfer
+        kind === 'bundle' ||
+        kind === ActivityOperKindEnum.transfer ||
+        kind === 'reward' ||
+        kind === 'templeBakery' ||
+        kind === 'cashback'
           ? atomsToTokens(asset.amountSigned, asset.decimals)
           : null;
 
@@ -226,7 +228,7 @@ export const ActivityOperationBaseComponent = memo<Props>(
             <div className="shrink-0 flex items-center gap-x-1">
               {isShielded && <IconBase Icon={LockShieldSvg} size={16} className="-m-1 text-grey-1" />}
 
-              <span className="text-font-medium">{title ?? getTitleByKind(kind, transferType, bridgeCounterpart)}</span>
+              <span className="text-font-medium">{getTitleByKind(kind, transferType, bridgeCounterpart)}</span>
 
               <StatusTag status={status} />
             </div>

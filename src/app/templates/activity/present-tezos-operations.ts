@@ -12,16 +12,16 @@ import {
   SWAP_CASHBACK_RATIO
 } from 'lib/route3/constants';
 
-type PresentedTezosOperation = TezosOperation & { title?: string };
+import { FaceKind } from './utils';
+
+type TempleActivityFaceKind = Extract<FaceKind, 'reward' | 'templeBakery' | 'cashback'>;
+
+type PresentedTezosOperation = TezosOperation & { faceKind?: TempleActivityFaceKind };
 
 interface CollapsedTezosOperation {
   operation: TezosOperation;
-  title?: string;
+  faceKind?: TempleActivityFaceKind;
 }
-
-export const TEMPLE_REWARDS_ACTIVITY_TITLE = 'Rewards';
-export const TEMPLE_BAKERY_ACTIVITY_TITLE = 'Temple Bakery';
-export const TEMPLE_CASHBACK_ACTIVITY_TITLE = 'Cashback';
 
 const SWAP_CONTRACTS = new Set([ROUTE3_CONTRACT, LIQUIDITY_BAKING_PROXY_CONTRACT]);
 
@@ -47,14 +47,14 @@ const signedAmount = (operation: TezosTransfer) => {
 
 const isSwapContract = (address: string) => SWAP_CONTRACTS.has(address);
 
-const getTemplePayoutTitle = (operation: TezosOperation) => {
+const getTemplePayoutFaceKind = (operation: TezosOperation): TempleActivityFaceKind | undefined => {
   if (!isTransfer(operation) || operation.assetSlug !== TEMPLE_TOKEN_SLUG) return;
 
   const amount = signedAmount(operation);
   if (!amount?.isPositive()) return;
 
-  if (operation.fromAddress === TEMPLE_REWARDS_PAYOUT_ADDRESS) return TEMPLE_REWARDS_ACTIVITY_TITLE;
-  if (operation.fromAddress === TEMPLE_BAKERY_PAYOUT_ADDRESS) return TEMPLE_BAKERY_ACTIVITY_TITLE;
+  if (operation.fromAddress === TEMPLE_REWARDS_PAYOUT_ADDRESS) return 'reward';
+  if (operation.fromAddress === TEMPLE_BAKERY_PAYOUT_ADDRESS) return 'templeBakery';
 
   return;
 };
@@ -70,8 +70,7 @@ interface AssetNet {
  * about half of that TKEY, and the user's swap. Show one swap whose amounts are the sum of those swaps, and
  * one Cashback transfer for the TKEY that was not burnt.
  */
-const carriedTitle = (operation: PresentedTezosOperation) =>
-  typeof operation.title === 'string' ? operation.title : undefined;
+const carriedFaceKind = (operation: PresentedTezosOperation) => operation.faceKind;
 
 const collapseTempleSwapCashback = (operations: TezosOperation[]): CollapsedTezosOperation[] | undefined => {
   const transfers = operations.filter(isTransfer);
@@ -147,7 +146,7 @@ const collapseTempleSwapCashback = (operations: TezosOperation[]): CollapsedTezo
 
   const cashback: CollapsedTezosOperation = {
     operation: { ...cashbackOut, amountSigned: cashbackOutAmount.minus(burnAmount).toFixed() },
-    title: TEMPLE_CASHBACK_ACTIVITY_TITLE
+    faceKind: 'cashback'
   };
 
   const presented: CollapsedTezosOperation[] = [];
@@ -179,9 +178,9 @@ export const presentTezosActivityOperations = (operations: PresentedTezosOperati
   const collapsed: CollapsedTezosOperation[] =
     collapseTempleSwapCashback(operations) ?? operations.map(operation => ({ operation }));
 
-  return collapsed.map(({ operation, title: collapsedTitle }) => {
-    const title = collapsedTitle ?? carriedTitle(operation) ?? getTemplePayoutTitle(operation);
+  return collapsed.map(({ operation, faceKind: collapsedFaceKind }) => {
+    const faceKind = collapsedFaceKind ?? carriedFaceKind(operation) ?? getTemplePayoutFaceKind(operation);
 
-    return title ? { ...operation, title } : operation;
+    return faceKind ? { ...operation, faceKind } : operation;
   });
 };

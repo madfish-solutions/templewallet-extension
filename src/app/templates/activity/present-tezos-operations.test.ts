@@ -4,12 +4,7 @@ import { TEMPLE_TOKEN_SLUG } from 'lib/assets';
 import { TEZ_BURN_ADDRESS } from 'lib/constants';
 import { ROUTE3_CONTRACT } from 'lib/route3/constants';
 
-import {
-  presentTezosActivityOperations,
-  TEMPLE_BAKERY_ACTIVITY_TITLE,
-  TEMPLE_CASHBACK_ACTIVITY_TITLE,
-  TEMPLE_REWARDS_ACTIVITY_TITLE
-} from './present-tezos-operations';
+import { presentTezosActivityOperations } from './present-tezos-operations';
 
 const USER = 'tz1PuoMyzd6YBTdNppANZWWwGXnp2YjyNMCw';
 const OUTPUT_TOKEN = 'KT1SjXiUX63QvdNMcM2m492f7kuf8JxXRLp4_0';
@@ -57,8 +52,8 @@ describe('presentTezosActivityOperations', () => {
     const presented = presentTezosActivityOperations([rewards, bakery, otherToken, outgoing]);
 
     expect(presented).toEqual([
-      { ...rewards, title: TEMPLE_REWARDS_ACTIVITY_TITLE },
-      { ...bakery, title: TEMPLE_BAKERY_ACTIVITY_TITLE },
+      { ...rewards, faceKind: 'reward' },
+      { ...bakery, faceKind: 'templeBakery' },
       otherToken,
       outgoing
     ]);
@@ -145,7 +140,7 @@ describe('presentTezosActivityOperations', () => {
         toAddress: USER,
         assetSlug: TEMPLE_TOKEN_SLUG,
         amountSigned: '13738591617542067570',
-        title: TEMPLE_CASHBACK_ACTIVITY_TITLE
+        faceKind: 'cashback'
       }
     ]);
     expect(presentTezosActivityOperations([presented[2]!])).toEqual([presented[2]]);
@@ -190,10 +185,10 @@ describe('presentTezosActivityOperations', () => {
 
     const presented = presentTezosActivityOperations([input, output, cashbackInput, cashbackOutput, burn]);
 
-    expect(presented.map(item => [item.assetSlug, item.amountSigned, item.title])).toEqual([
+    expect(presented.map(item => [item.assetSlug, item.amountSigned, item.faceKind])).toEqual([
       [KUSD, '-1000', undefined],
       [SIRS, '480', undefined],
-      [TEMPLE_TOKEN_SLUG, '50', TEMPLE_CASHBACK_ACTIVITY_TITLE]
+      [TEMPLE_TOKEN_SLUG, '50', 'cashback']
     ]);
   });
 
