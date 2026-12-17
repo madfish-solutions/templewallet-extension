@@ -1,7 +1,6 @@
-import React, { PropsWithChildren, Component, ErrorInfo, FC, useEffect, useState } from 'react';
+import React, { PropsWithChildren, Component, ErrorInfo, FC } from 'react';
 
 import clsx from 'clsx';
-import { noop } from 'lodash';
 
 import { IconBase } from 'app/atoms/IconBase';
 import { ReactComponent as RefreshIcon } from 'app/icons/base/refresh.svg';
@@ -30,33 +29,6 @@ export class DeadEndBoundaryError extends BoundaryError {
   }
 }
 
-class PreviewError extends BoundaryError {}
-
-interface ErrorTriggerProps {
-  code: 'Digit1' | 'Digit2' | 'Digit3';
-}
-
-export const ErrorTrigger: FC<ErrorTriggerProps> = ({ code }) => {
-  const [triggered, setTriggered] = useState(false);
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== code || !event.altKey || event.shiftKey || event.ctrlKey || event.metaKey || event.repeat)
-        return;
-
-      event.preventDefault();
-      setTriggered(true);
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [code]);
-
-  if (triggered) throw new PreviewError(t('unexpectedError'), noop);
-
-  return null;
-};
-
 interface Props extends PropsWithChildren {
   layout?: 'full-page' | 'window';
   whileMessage?: string;
@@ -74,8 +46,6 @@ export default class ErrorBoundary extends Component<Props, ErrorBoundaryState> 
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    if (error instanceof PreviewError) return;
-
     console.error(error.message, errorInfo.componentStack);
 
     window.dispatchEvent(

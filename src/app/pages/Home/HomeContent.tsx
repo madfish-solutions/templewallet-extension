@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 
 import { SuspenseContainer } from 'app/atoms/SuspenseContainer';
-import { ErrorTrigger } from 'app/ErrorBoundary';
 import { useSearchParamsBoolean } from 'app/hooks/use-search-params-boolean';
 import PageLayout from 'app/layouts/PageLayout';
 import { AppHeader } from 'app/templates/AppHeader';
@@ -11,7 +10,6 @@ import { ExploreActionButtonsBar } from 'app/templates/ExploreActionButtons';
 import { KoloCardWidgetModal } from 'app/templates/KoloCard/KoloCardWidgetModal';
 import { toastSuccess } from 'app/toaster';
 import { CRYPTO_CARD_MODAL_PARAM } from 'lib/constants';
-import { IS_DEV_ENV } from 'lib/env';
 import { useInitToastParams } from 'lib/temple/front/toasts-context';
 import { useBooleanState } from 'lib/ui/hooks';
 
@@ -57,7 +55,6 @@ export const HomeContent = () => {
       <IncomeDashboard />
 
       <SuspenseContainer>
-        {IS_DEV_ENV && <ErrorTrigger code="Digit2" />}
         <DAppConnectionRefsProvider>
           <ContentBody onCryptoCardClick={openCryptoCardModal} />
         </DAppConnectionRefsProvider>
