@@ -30,7 +30,10 @@ interface Props extends PropsWithChildren {
 }
 
 export const App: FC<Props> = ({ env }) => (
-  <ErrorBoundary whileMessage="booting a wallet" className="min-h-screen">
+  <ErrorBoundary
+    whileMessage="booting a wallet"
+    layout={env.windowType === WindowType.FullPage && !env.confirmWindow ? 'full-page' : 'window'}
+  >
     <DialogsProvider>
       <Suspense fallback={<RootSuspenseFallback />}>
         <AppProvider env={env}>
