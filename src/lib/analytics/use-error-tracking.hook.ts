@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 
+import { DeadEndBoundaryError } from 'app/ErrorBoundary';
 import { useAnalyticsEnabledSelector, useUserIdSelector } from 'app/store/settings/selectors';
 
 import { reportError, toError } from './error-tracking';
@@ -58,7 +59,9 @@ export function useErrorTracking(chainId?: string) {
       if (!detail?.error) return;
       void reportError(detail.error, userIdRef.current, chainIdRef.current, analyticsEnabledRef.current, {
         source: 'ErrorBoundary',
-        componentStack: detail.componentStack
+        componentStack: detail.componentStack,
+        isCrashScreen: true,
+        isDeadEnd: detail.error instanceof DeadEndBoundaryError
       });
     };
 

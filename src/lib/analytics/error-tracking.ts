@@ -1,6 +1,7 @@
 import { getActionLog } from 'lib/analytics/action-log';
 import { APP_VERSION, IS_DEV_ENV } from 'lib/env';
 import { AnalyticsEventCategory } from 'lib/temple/analytics-types';
+import { createLocationState } from 'lib/woozie/location';
 
 import { isIgnorableExtensionRuntimeError } from './extension-runtime-errors';
 import { sanitizeUrl, sanitizeValue, sanitizeString } from './sanitize.utils';
@@ -64,6 +65,7 @@ export async function reportError(
       version: APP_VERSION,
       windowType: getWindowType(),
       url: sanitizeUrl(window.location.href),
+      screen: sanitizeString(createLocationState().pathname),
       os: getOS(),
       browser: getBrowser(),
       timestamp: now.getTime(),
