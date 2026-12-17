@@ -14,7 +14,7 @@ import { TempleAccountType } from 'lib/temple/types';
 import { useVanishingState } from 'lib/ui/hooks';
 import { useShakeOnErrorTrigger } from 'lib/ui/hooks/use-shake-on-error-trigger';
 import { shouldDisableSubmitButton } from 'lib/ui/should-disable-submit-button';
-import { navigate } from 'lib/woozie';
+import { HistoryAction, navigate } from 'lib/woozie';
 import { useAccount } from 'temple/front';
 
 import { QrCodeModal } from './QrCodeModal';
@@ -39,13 +39,13 @@ const SyncSettings: FC = () => {
   );
 };
 
-const goToSettings = () => navigate('/settings');
+const goToSettings = () => navigate('/settings', HistoryAction.Replace);
 
 interface SyncSettingsFormProps {
   walletId: string;
 }
 
-const SyncSettingsForm: FC<SyncSettingsFormProps> = ({ walletId }) => {
+const SyncSettingsForm = ({ walletId }: SyncSettingsFormProps) => {
   const { generateSyncPayload } = useTempleClient();
 
   const [payload, setPayload] = useVanishingState();

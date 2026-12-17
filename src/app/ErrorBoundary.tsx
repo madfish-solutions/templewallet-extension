@@ -43,7 +43,11 @@ export default class ErrorBoundary extends Component<Props, ErrorBoundaryState> 
 
     window.dispatchEvent(
       new CustomEvent('temple-error', {
-        detail: { error, componentStack: errorInfo.componentStack }
+        detail: {
+          error,
+          componentStack: errorInfo.componentStack,
+          isDeadEnd: error instanceof DeadEndBoundaryError
+        }
       })
     );
   }

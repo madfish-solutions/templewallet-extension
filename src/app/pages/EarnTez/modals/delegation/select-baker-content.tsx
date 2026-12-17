@@ -1,4 +1,4 @@
-import React, { FC, ReactNode, memo, useCallback, useMemo, useState } from 'react';
+import React, { ReactNode, memo, useCallback, useMemo, useState } from 'react';
 
 import clsx from 'clsx';
 import { useDebounce } from 'use-debounce';
@@ -206,7 +206,7 @@ interface KnownBakersLoadErrorProps {
   onRetry: EmptyFn;
 }
 
-const KnownBakersLoadError: FC<KnownBakersLoadErrorProps> = ({ retrying, onRetry }) => (
+const KnownBakersLoadError = ({ retrying, onRetry }: KnownBakersLoadErrorProps) => (
   <div className="flex flex-col items-center">
     <EmptyState
       forSearch={false}

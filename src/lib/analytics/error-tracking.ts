@@ -42,6 +42,11 @@ function getWindowType(): string {
   return 'unknown';
 }
 
+const SCREENS_WITH_PARAMS = ['/send', '/token', '/collectible', '/earn-tez', '/account', '/settings/networks'];
+
+const toScreenName = (pathname: string) =>
+  SCREENS_WITH_PARAMS.find(screen => pathname.startsWith(`${screen}/`)) ?? pathname;
+
 export async function reportError(
   error: Error,
   userId: string,
@@ -57,6 +62,7 @@ export async function reportError(
     const sanitizedMessage = sanitizeString(error.message || '');
     const sanitizedStack = error.stack ? sanitizeString(error.stack) : undefined;
     const swrContext = extractSwrContext(error);
+    const { pathname } = createLocationState();
 
     await sendTrackEvent(userId, chainId, 'ErrorCaptured', AnalyticsEventCategory.Error, {
       errorType: error.name || 'Error',
@@ -65,7 +71,8 @@ export async function reportError(
       version: APP_VERSION,
       windowType: getWindowType(),
       url: sanitizeUrl(window.location.href),
-      screen: sanitizeString(createLocationState().pathname),
+      screen: sanitizeString(toScreenName(pathname)),
+      screenPath: sanitizeString(pathname),
       os: getOS(),
       browser: getBrowser(),
       timestamp: now.getTime(),

@@ -151,6 +151,7 @@ export const TezosSwapForm: FC<TezosSwapFormProps> = ({
     TEZOS_MAINNET_CHAIN_ID
   );
   const outputAssetDecimals = outputAssetMetadata?.decimals ?? 0;
+  const prevOutputDecimalsRef = useRef(outputAssetDecimals);
 
   const [trackedOperation, setTrackedOperation] = useState<{
     operation: BatchWalletOperation;
@@ -387,11 +388,12 @@ export const TezosSwapForm: FC<TezosSwapFormProps> = ({
   useEffect(() => {
     const currentOutput = swapParams.data.output;
 
-    if (currentOutput === prevOutputRef.current) {
+    if (currentOutput === prevOutputRef.current && outputAssetDecimals === prevOutputDecimalsRef.current) {
       return;
     }
 
     prevOutputRef.current = currentOutput;
+    prevOutputDecimalsRef.current = outputAssetDecimals;
     if (currentOutput === undefined) {
       setValue('output', {
         assetSlug: outputValue.assetSlug,

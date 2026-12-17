@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 
-import { DeadEndBoundaryError } from 'app/ErrorBoundary';
 import { useAnalyticsEnabledSelector, useUserIdSelector } from 'app/store/settings/selectors';
 
 import { reportError, toError } from './error-tracking';
@@ -55,13 +54,13 @@ export function useErrorTracking(chainId?: string) {
     );
 
     const handleTempleError = (event: Event) => {
-      const detail = (event as CustomEvent<{ error: Error; componentStack?: string }>).detail;
+      const detail = (event as CustomEvent<{ error: Error; componentStack?: string; isDeadEnd?: boolean }>).detail;
       if (!detail?.error) return;
       void reportError(detail.error, userIdRef.current, chainIdRef.current, analyticsEnabledRef.current, {
         source: 'ErrorBoundary',
         componentStack: detail.componentStack,
         isCrashScreen: true,
-        isDeadEnd: detail.error instanceof DeadEndBoundaryError
+        isDeadEnd: detail.isDeadEnd ?? false
       });
     };
 
