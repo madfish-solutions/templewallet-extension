@@ -32,6 +32,7 @@ import { useGetTezosAccountTokenOrGasBalanceWithDecimals } from 'lib/balances/ho
 import { useAssetFiatCurrencyPrice } from 'lib/fiat-currency';
 import { t } from 'lib/i18n';
 import {
+  getAssetSymbol,
   useCategorizedTezosAssetMetadata,
   useGetCategorizedAssetMetadata,
   useTezosTokensMetadataPresenceCheck
@@ -142,12 +143,14 @@ export const TezosSwapForm: FC<TezosSwapFormProps> = ({
   const inputAssetMetadata = useCategorizedTezosAssetMetadata(
     inputValue.assetSlug ?? TEZ_TOKEN_SLUG,
     TEZOS_MAINNET_CHAIN_ID
-  )!;
+  );
+  const inputAssetDecimals = inputAssetMetadata?.decimals ?? 0;
 
   const outputAssetMetadata = useCategorizedTezosAssetMetadata(
     outputValue.assetSlug ?? TEZ_TOKEN_SLUG,
     TEZOS_MAINNET_CHAIN_ID
-  )!;
+  );
+  const outputAssetDecimals = outputAssetMetadata?.decimals ?? 0;
 
   const [trackedOperation, setTrackedOperation] = useState<{
     operation: BatchWalletOperation;
@@ -205,7 +208,7 @@ export const TezosSwapForm: FC<TezosSwapFormProps> = ({
       const outputAssetSlug = newOutputValue.assetSlug;
       const inputTokenUsdPrice = inputAssetSlug ? allUsdToTokenRates[inputAssetSlug] : '0';
       const inputTokenAmount = getValues('isFiatMode')
-        ? parseFiatValueToAssetAmount(inputAmount, inputAssetMetadata.decimals, 'input')
+        ? parseFiatValueToAssetAmount(inputAmount, inputAssetDecimals, 'input')
         : inputAmount;
       const inputAmountInUsd = inputTokenAmount?.multipliedBy(inputTokenUsdPrice) ?? ZERO;
 
@@ -222,16 +225,16 @@ export const TezosSwapForm: FC<TezosSwapFormProps> = ({
         isSwapAmountMoreThreshold
       };
     },
-    [allUsdToTokenRates, inputAssetMetadata.decimals, parseFiatValueToAssetAmount, getValues]
+    [allUsdToTokenRates, inputAssetDecimals, parseFiatValueToAssetAmount, getValues]
   );
 
   const atomsInputValue = useMemo(() => {
     const inputValueToUse = getValues('isFiatMode')
-      ? parseFiatValueToAssetAmount(inputValue.amount, inputAssetMetadata.decimals)
+      ? parseFiatValueToAssetAmount(inputValue.amount, inputAssetDecimals)
       : inputValue.amount;
 
-    return tokensToAtoms(inputValueToUse ?? ZERO, inputAssetMetadata.decimals);
-  }, [inputAssetMetadata.decimals, inputValue.amount, parseFiatValueToAssetAmount, getValues]);
+    return tokensToAtoms(inputValueToUse ?? ZERO, inputAssetDecimals);
+  }, [inputAssetDecimals, inputValue.amount, parseFiatValueToAssetAmount, getValues]);
 
   const isOutputTempleToken = outputValue.assetSlug === KNOWN_TOKENS_SLUGS.TEMPLE;
 
@@ -240,11 +243,11 @@ export const TezosSwapForm: FC<TezosSwapFormProps> = ({
       calculateOutputAmounts(
         atomsInputValue,
         swapParams.data.output,
-        outputAssetMetadata.decimals,
+        outputAssetDecimals,
         slippageRatio,
         isOutputTempleToken
       ),
-    [atomsInputValue, swapParams.data.output, outputAssetMetadata.decimals, slippageRatio, isOutputTempleToken]
+    [atomsInputValue, swapParams.data.output, outputAssetDecimals, slippageRatio, isOutputTempleToken]
   );
 
   const dispatchLoadSwapParams = useCallback(
@@ -256,7 +259,7 @@ export const TezosSwapForm: FC<TezosSwapFormProps> = ({
       if (!inputMetadata) return;
 
       const inputValueToUse = getValues('isFiatMode')
-        ? parseFiatValueToAssetAmount(input.amount, inputAssetMetadata.decimals)
+        ? parseFiatValueToAssetAmount(input.amount, inputAssetDecimals)
         : input.amount;
 
       const isOutputTempleToken = output.assetSlug === KNOWN_TOKENS_SLUGS.TEMPLE;
@@ -279,7 +282,7 @@ export const TezosSwapForm: FC<TezosSwapFormProps> = ({
         })
       );
     },
-    [getTokenMetadata, inputAssetMetadata.decimals, parseFiatValueToAssetAmount, route3Tokens, tezos.rpc, getValues]
+    [getTokenMetadata, inputAssetDecimals, parseFiatValueToAssetAmount, route3Tokens, tezos.rpc, getValues]
   );
 
   useEffect(() => {
@@ -398,12 +401,12 @@ export const TezosSwapForm: FC<TezosSwapFormProps> = ({
       const { expectedReceivedAtomic } = calculateOutputAmounts(
         atomsInputValue,
         currentOutput,
-        outputAssetMetadata.decimals,
+        outputAssetDecimals,
         slippageRatio,
         isOutputTempleToken
       );
 
-      const amount = atomsToTokens(expectedReceivedAtomic, outputAssetMetadata.decimals);
+      const amount = atomsToTokens(expectedReceivedAtomic, outputAssetDecimals);
       setValue('output', {
         assetSlug: outputValue.assetSlug,
         amount: getValues('isFiatMode')
@@ -415,7 +418,7 @@ export const TezosSwapForm: FC<TezosSwapFormProps> = ({
     atomsInputValue,
     getValues,
     isOutputTempleToken,
-    outputAssetMetadata.decimals,
+    outputAssetDecimals,
     outputAssetPrice,
     outputValue.assetSlug,
     setValue,
@@ -453,7 +456,7 @@ export const TezosSwapForm: FC<TezosSwapFormProps> = ({
     Boolean(getTezosBalance(TEZOS_MAINNET_CHAIN_ID, TEZ_TOKEN_SLUG)?.lte(EXCHANGE_XTZ_RESERVE));
 
   const getBuildInput = (): TezosSwapBuildInput | null => {
-    if (!fromRoute3Token || !toRoute3Token) {
+    if (!fromRoute3Token || !toRoute3Token || !inputAssetMetadata || !outputAssetMetadata) {
       return null;
     }
 
@@ -476,8 +479,10 @@ export const TezosSwapForm: FC<TezosSwapFormProps> = ({
     outputValue.assetSlug &&
     fromRoute3Token &&
     toRoute3Token &&
+    inputAssetMetadata &&
+    outputAssetMetadata &&
     atomsInputValue.gt(0) &&
-    atomsInputValue.lte(tokensToAtoms(inputTokenMaxAmount, inputAssetMetadata.decimals)) &&
+    atomsInputValue.lte(tokensToAtoms(inputTokenMaxAmount, inputAssetDecimals)) &&
     !otherOperationsPending &&
     !tezBalanceTooLow
       ? JSON.stringify([
@@ -515,8 +520,8 @@ export const TezosSwapForm: FC<TezosSwapFormProps> = ({
     }
 
     const analyticsProperties = {
-      inputAsset: inputAssetMetadata.symbol,
-      outputAsset: outputAssetMetadata.symbol,
+      inputAsset: getAssetSymbol(inputAssetMetadata),
+      outputAsset: getAssetSymbol(outputAssetMetadata),
       inputAmount: inputValue.amount?.toString(),
       outputAmount: outputValue.amount?.toString(),
       network: 'Tezos'
@@ -591,8 +596,8 @@ export const TezosSwapForm: FC<TezosSwapFormProps> = ({
       <BaseSwapForm
         isEvmNetwork={false}
         inputAssetSlug={inputValue.assetSlug}
-        inputAssetSymbol={inputAssetMetadata.symbol}
-        inputAssetDecimals={inputAssetMetadata.decimals}
+        inputAssetSymbol={getAssetSymbol(inputAssetMetadata)}
+        inputAssetDecimals={inputAssetDecimals}
         inputAssetPrice={inputAssetPrice}
         inputAssetBalance={inputTokenBalance}
         inputTokenAmount={inputValue.amount}
@@ -600,8 +605,8 @@ export const TezosSwapForm: FC<TezosSwapFormProps> = ({
         inputChainId={inputValue.chainId}
         inputTokenMaxAmount={inputTokenMaxAmount}
         outputAssetSlug={outputValue.assetSlug}
-        outputAssetSymbol={outputAssetMetadata.symbol}
-        outputAssetDecimals={outputAssetMetadata.decimals}
+        outputAssetSymbol={getAssetSymbol(outputAssetMetadata)}
+        outputAssetDecimals={outputAssetDecimals}
         outputAssetPrice={outputAssetPrice}
         outputAssetBalance={outputTokenBalance}
         outputTokenAmount={outputValue.amount}
