@@ -6,6 +6,7 @@ export enum DelegationModalSelectors {
   sortByDelegated = 'Delegation modal/Sort by delegated amount',
   sortByMinAmount = 'Delegation modal/Sort by minimum amount',
   searchInput = 'Delegation modal/Search input',
+  retryLoadingBakersButton = 'Delegation modal/Retry loading bakers button',
   cancelButton = 'Delegation modal/Cancel button',
   delegateButton = 'Delegation modal/Delegate button'
 }

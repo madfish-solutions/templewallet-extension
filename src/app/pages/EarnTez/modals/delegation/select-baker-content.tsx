@@ -1,4 +1,4 @@
-import React, { ReactNode, memo, useCallback, useMemo, useState } from 'react';
+import React, { FC, ReactNode, memo, useCallback, useMemo, useState } from 'react';
 
 import clsx from 'clsx';
 import { useDebounce } from 'use-debounce';
@@ -11,6 +11,7 @@ import { EmptyState } from 'app/atoms/EmptyState';
 import { IconButton } from 'app/atoms/IconButton';
 import { PageLoader } from 'app/atoms/Loader';
 import { ScrollView } from 'app/atoms/PageModal/scroll-view';
+import { StyledButton } from 'app/atoms/StyledButton';
 import { ReactComponent as FilteroffIcon } from 'app/icons/base/filteroff.svg';
 import { SearchBarField } from 'app/templates/SearchField';
 import { T, t } from 'lib/i18n';
@@ -18,6 +19,7 @@ import { HELP_UKRAINE_BAKER_ADDRESS, EVERSTAKE_BAKER_ADDRESS, TEMPLE_BAKER_ADDRE
 import { useTypedSWR } from 'lib/swr';
 import { Baker, useKnownBakers } from 'lib/temple/front';
 import { isValidTezosImplicitAddress } from 'lib/tezos';
+import { getOnlineStatus } from 'lib/ui/get-online-status';
 import Popper, { PopperRenderProps } from 'lib/ui/Popper';
 import { searchAndFilterItems } from 'lib/utils/search-items';
 import { AccountForTezos } from 'temple/accounts';
@@ -53,7 +55,13 @@ const sponsoredBakersAddresses = [TEMPLE_BAKER_ADDRESS, EVERSTAKE_BAKER_ADDRESS,
 
 export const SelectBakerContent = memo<SelectBakerContentProps>(({ account, bakerPkh, network, onSelect }) => {
   const accountPkh = account.address;
-  const knownBakers = useKnownBakers(network.chainId, true);
+  const {
+    knownBakers,
+    isLoading: knownBakersAreLoading,
+    loadFailed: knownBakersLoadFailed,
+    isRetrying: knownBakersAreRetrying,
+    retry: retryKnownBakers
+  } = useKnownBakers(network.chainId);
   const [searchValue, setSearchValue] = useState('');
   const [debouncedSearchValue] = useDebounce(searchValue, 300);
   const [sortField, setSortField] = useState(BakersSortField.Delegated);
@@ -141,6 +149,8 @@ export const SelectBakerContent = memo<SelectBakerContentProps>(({ account, bake
     [isUnknownBaker, resolvedAddress, sortedKnownBakers]
   );
 
+  if (knownBakersAreLoading) return <PageLoader stretch text={t('bakersAreLoading')} />;
+
   return (
     <FadeTransition>
       <div className={clsx('flex px-4 pt-4 pb-3 gap-x-2', !topEdgeVisible && 'shadow-bottom')}>
@@ -179,13 +189,41 @@ export const SelectBakerContent = memo<SelectBakerContentProps>(({ account, bake
             <Alert className="mb-10" type="info" description={<T id="customBakerNotFoundAlert" />} closable={false} />
           )}
           <div className="flex-1 flex justify-center items-center">
-            <EmptyState forSearch />
+            {knownBakersLoadFailed ? (
+              <KnownBakersLoadError retrying={knownBakersAreRetrying} onRetry={retryKnownBakers} />
+            ) : (
+              <EmptyState forSearch />
+            )}
           </div>
         </div>
       )}
     </FadeTransition>
   );
 });
+
+interface KnownBakersLoadErrorProps {
+  retrying: boolean;
+  onRetry: EmptyFn;
+}
+
+const KnownBakersLoadError: FC<KnownBakersLoadErrorProps> = ({ retrying, onRetry }) => (
+  <div className="flex flex-col items-center">
+    <EmptyState
+      forSearch={false}
+      text={getOnlineStatus() ? t('smthWentWrong') : `${t('smthWentWrong')}. ${t('mayHappenBecauseYouAreOffline')}`}
+    />
+
+    <StyledButton
+      size="S"
+      color="primary-low"
+      loading={retrying}
+      onClick={onRetry}
+      testID={DelegationModalSelectors.retryLoadingBakersButton}
+    >
+      <T id="retry" />
+    </StyledButton>
+  </div>
+);
 
 interface KnownBakerCardProps {
   baker: string | Baker;
