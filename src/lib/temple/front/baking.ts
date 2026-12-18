@@ -119,16 +119,33 @@ export function useKnownBaker(address: string | null, chainId: string, suspense 
   });
 }
 
-export function useKnownBakers(chainId: string, suspense = true) {
+export function useKnownBakers(chainId: string) {
   const isMainnet = chainId === ChainIds.MAINNET;
 
-  const { data: bakers } = useRetryableSWR(isMainnet ? 'all-bakers' : null, getAllBakersBakingBad, {
+  const {
+    data: bakers,
+    error,
+    isLoading,
+    isValidating,
+    mutate
+  } = useRetryableSWR(isMainnet ? 'all-bakers' : null, getAllBakersBakingBad, {
     refreshInterval: 120_000,
-    dedupingInterval: 60_000,
-    suspense
+    dedupingInterval: 60_000
   });
 
-  return useMemo(() => (bakers && bakers.length > 1 ? bakers.map(baker => toBakerWithLogo(baker)) : null), [bakers]);
+  const knownBakers = useMemo(
+    () => (bakers && bakers.length > 1 ? bakers.map(baker => toBakerWithLogo(baker)) : null),
+    [bakers]
+  );
+  const loadFailed = !bakers && Boolean(error);
+
+  return {
+    knownBakers,
+    isLoading: isLoading && !loadFailed,
+    loadFailed,
+    isRetrying: loadFailed && isValidating,
+    retry: () => void mutate()
+  };
 }
 
 interface RewardsStatsCalculationParams extends Pick<
