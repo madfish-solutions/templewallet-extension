@@ -1,16 +1,10 @@
-import { EntrypointsResponse, RpcClient, RPCOptions } from '@taquito/rpc';
+import { BlockHeaderResponse, EntrypointsResponse, RpcClient, RPCOptions } from '@taquito/rpc';
 import retry from 'async-retry';
 import memoizee from 'memoizee';
 
 import { makeCachedChainIdKey, getCachedChainId, setCachedChainId } from './chain-ids-cache';
 import { getCachedEntrypoints, setCachedEntrypoints } from './entrypoints-cache';
 import { TempleHttpBackend } from './http-backend';
-
-interface LatestBlock {
-  hash: string;
-  /** timestamp */
-  refreshedAt: number;
-}
 
 /** 1 sec */
 const BLOCK_REFRESH_MIN_INTERVAL = 1_000;
@@ -33,7 +27,8 @@ const MEMOIZE_MAX_AGE = 90_000;
  * Additionally, persisting chain IDs and contracts' entrypoints data.
  */
 export class FastRpcClient extends RpcClient {
-  private latestBlock?: LatestBlock;
+  private latestBlockHeader?: BlockHeaderResponse;
+  private blockHeaderRefreshedAt = 0;
 
   constructor(url: string, chain?: string) {
     super(url, chain, new TempleHttpBackend());
@@ -41,7 +36,7 @@ export class FastRpcClient extends RpcClient {
 
   // Reads are memoized under the head hash, so forgetting the hash invalidates them all; Taquito also calls this after injecting
   deleteAllCachedData() {
-    this.latestBlock = undefined;
+    this.latestBlockHeader = undefined;
   }
 
   async getChainId() {
@@ -66,10 +61,10 @@ export class FastRpcClient extends RpcClient {
   });
 
   async getBlockHash(opts?: RPCOptions) {
-    if (wantsHead(opts)) {
-      const { hash } = await this.loadLatestBlock();
+    await this.loadLatestBlockHeader(opts);
 
-      return hash;
+    if (wantsHead(opts) && this.latestBlockHeader) {
+      return this.latestBlockHeader.hash;
     }
 
     return super.getBlockHash(opts);
@@ -276,21 +271,52 @@ export class FastRpcClient extends RpcClient {
   });
 
   private async getMemoKey(opts?: RPCOptions) {
-    const block = wantsHead(opts) ? (await this.loadLatestBlock()).hash : opts?.block;
+    const block = (wantsHead(opts) ? await this.loadLatestBlockHeader(opts) : opts)?.block;
 
     return `${block}${opts?.version ?? ''}`;
   }
 
-  private loadLatestBlock = onlyOncePerExec(async () => {
+  private refreshLatestBlockHeader = onlyOncePerExec(async () => {
     const newRefreshedAt = Date.now();
-    if (!this.latestBlock || newRefreshedAt - this.latestBlock.refreshedAt > BLOCK_REFRESH_MIN_INTERVAL) {
-      const hash = await super.getBlockHash();
-      this.latestBlock = { hash, refreshedAt: newRefreshedAt };
+    if (newRefreshedAt - this.blockHeaderRefreshedAt > BLOCK_REFRESH_MIN_INTERVAL) {
+      this.blockHeaderRefreshedAt = newRefreshedAt;
+      this.latestBlockHeader = await super.getBlockHeader();
+    }
+  });
+
+  /**
+   * Live head header, skipping the block-hash pin and the 3-minute header memo.
+   * Freshness checks call this directly so a stuck node is not hidden by the cache.
+   */
+  getHeadHeader() {
+    return this.httpBackend.createRequest<BlockHeaderResponse>({
+      url: this.createURL(`/chains/${this.chain}/blocks/head/header`),
+      method: 'GET',
+      timeout: HEAD_PROBE_TIMEOUT_MS
+    });
+  }
+
+  /** Pin later head-scoped reads to a hash we already fetched. */
+  adoptHeader(header: BlockHeaderResponse) {
+    this.blockHeaderRefreshedAt = Date.now();
+    this.latestBlockHeader = header;
+  }
+
+  private async loadLatestBlockHeader(opts?: RPCOptions) {
+    const head = wantsHead(opts);
+    if (!head) {
+      return opts;
     }
 
-    return this.latestBlock;
-  });
+    await this.refreshLatestBlockHeader();
+
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    return { block: this.latestBlockHeader!.hash };
+  }
 }
+
+/** Bound a freshness probe so one hung node cannot stall every RPC for the default 30s. */
+const HEAD_PROBE_TIMEOUT_MS = 10_000;
 
 function wantsHead(opts?: RPCOptions) {
   return !opts?.block || opts.block === 'head';

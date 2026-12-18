@@ -182,10 +182,13 @@ const createBanner = (
   height: number,
   maxContainerWidth: number,
   maxContainerHeight: number
-): AdMetadata => ({
-  source: { providerName, native: false, slug },
-  dimensions: { width, height, maxContainerWidth, maxContainerHeight }
-});
+): AdMetadata | false =>
+  slug
+    ? {
+        source: { providerName, native: false, slug },
+        dimensions: { width, height, maxContainerWidth, maxContainerHeight }
+      }
+    : false;
 
 const hypelabBanner = createBanner.bind(null, 'HypeLab');
 const bitmediaBanner = createBanner.bind(null, 'Bitmedia');

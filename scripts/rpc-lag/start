@@ -1,0 +1,26 @@
+#!/bin/bash
+# Listen on the LAN so the same device can use this proxy.
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+if ! command -v mitmdump >/dev/null 2>&1; then
+  echo "mitmdump was not found. Install it with: brew install mitmproxy" >&2
+  exit 1
+fi
+
+if [[ ! -f lags.json ]]; then
+  echo "{}" > lags.json
+fi
+
+echo "RPC lag proxy"
+echo "  Listen:  0.0.0.0:8080"
+echo "  CA file: ${HOME}/.mitmproxy/mitmproxy-ca-cert.pem"
+echo "  Lags:    $(pwd)/lags.json"
+echo
+echo "After the device proxy is set, open http://mitm.it on the device to install the certificate."
+echo "Change a lag in another terminal: $(pwd)/set-lag --seconds 180 --rpc temple"
+echo "Full steps: $(pwd)/QA.md"
+echo
+
+exec mitmdump -s addon.py --listen-host 0.0.0.0 --listen-port 8080

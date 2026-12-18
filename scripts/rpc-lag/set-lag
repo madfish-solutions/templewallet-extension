@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Set how many seconds behind a fallback RPC should look.
+
+The proxy reads lags.json on every response, so this takes effect without a restart.
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from rpcs import LAGS_PATH, RPCS, urls_for
+
+
+def read_lags() -> dict[str, int]:
+    if not LAGS_PATH.is_file():
+        return {}
+    raw = json.loads(LAGS_PATH.read_text())
+    if not isinstance(raw, dict):
+        raise SystemExit(f"{LAGS_PATH} is not a JSON object.")
+    return {str(url): int(seconds) for url, seconds in raw.items()}
+
+
+def write_lags(lags: dict[str, int]) -> None:
+    ordered = {rpc["url"]: lags.get(rpc["url"], 0) for rpc in RPCS}
+    temporary = LAGS_PATH.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(ordered, indent=2) + "\n")
+    temporary.replace(LAGS_PATH)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Set the block lag for one or more Tezos RPCs.")
+    parser.add_argument("--seconds", type=int, required=True, help="How far behind the head should look. 0 clears it.")
+    parser.add_argument(
+        "--rpc",
+        action="append",
+        required=True,
+        help="Alias (temple, smartpy, tzkt, tzbeta, all) or the full RPC URL. Repeat for several nodes.",
+    )
+    args = parser.parse_args()
+    if args.seconds < 0:
+        raise SystemExit("--seconds must be 0 or greater.")
+
+    lags = read_lags()
+    for url in urls_for(args.rpc):
+        lags[url] = args.seconds
+    write_lags(lags)
+
+    print(f"Wrote {LAGS_PATH}")
+    for rpc in RPCS:
+        print(f"  {rpc['alias']:<8} {lags.get(rpc['url'], 0):>5}s  {rpc['url']}")
+
+
+if __name__ == "__main__":
+    main()
