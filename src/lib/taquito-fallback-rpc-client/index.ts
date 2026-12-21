@@ -339,7 +339,7 @@ export class FallbackRpcClient extends RpcClient {
 
   deleteAllCachedData() {
     this.clients.forEach(client => client.deleteAllCachedData());
-    this.nodes.forEach(node => node.head = undefined);
+    this.nodes.forEach(node => (node.head = undefined));
   }
 
   async getChainId() {
