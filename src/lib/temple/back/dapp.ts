@@ -1,6 +1,4 @@
-import { localForger } from '@taquito/local-forging';
-import { valueDecoder } from '@taquito/local-forging/dist/lib/michelson/codec';
-import { Uint8ArrayConsumer } from '@taquito/local-forging/dist/lib/uint8array-consumer';
+import { localForger, Uint8ArrayConsumer, valueDecoder } from '@taquito/local-forging';
 import { emitMicheline } from '@taquito/michel-codec';
 import { TezosOperationError } from '@taquito/taquito';
 import {
@@ -305,7 +303,13 @@ const generatePromisifySign = async (resolve: any, reject: any, dApp: TezosDAppS
         newline: '\n'
       }).slice(1, -1);
 
-      if (req.payload.match(TEZ_MSG_SIGN_PATTERN)) {
+      if (
+        req.payload.match(TEZ_MSG_SIGN_PATTERN) &&
+        typeof value === 'object' &&
+        value !== null &&
+        'string' in value &&
+        typeof value.string === 'string'
+      ) {
         preview = value.string;
       } else if (parsed.length > 0) {
         preview = parsed;

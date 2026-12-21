@@ -108,7 +108,11 @@ export const ActivityOperationBaseComponent = memo<Props>(
       if (!assetSlug) return null;
 
       const amountForFiat =
-        kind === 'bundle' || kind === ActivityOperKindEnum.transfer
+        kind === 'bundle' ||
+        kind === ActivityOperKindEnum.transfer ||
+        kind === 'reward' ||
+        kind === 'templeBakery' ||
+        kind === 'cashback'
           ? atomsToTokens(asset.amountSigned, asset.decimals)
           : null;
 

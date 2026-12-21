@@ -11,7 +11,7 @@ import { EVM_TOKEN_SLUG } from 'lib/assets/defaults';
 
 import type { AllEtherlinkActivitiesPageParams } from './fetch-activities-with-cache';
 
-export type FaceKind = ActivityOperKindEnum | 'bundle';
+export type FaceKind = ActivityOperKindEnum | 'bundle' | 'reward' | 'templeBakery' | 'cashback';
 
 export type FilterKind = 'send' | 'receive' | 'approve' | 'transfer' | 'bundle' | null;
 

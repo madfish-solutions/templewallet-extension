@@ -3,7 +3,7 @@ import { debounce } from 'lodash';
 import { mountLinkHover } from '../pill/mount-link-hover';
 import { mountPill, type MountedPill } from '../pill/mount-pill';
 import type { DetectorRegistry } from '../registry';
-import { TWEET } from '../x-dom/selectors';
+import { findPosts } from '../x-dom/selectors';
 
 import type { DetectedRef, TagData } from './types';
 
@@ -67,7 +67,7 @@ export class ScanEngine {
   }
 
   private discover(): void {
-    for (const post of document.querySelectorAll<HTMLElement>(TWEET)) {
+    for (const post of findPosts(document)) {
       if (post.hasAttribute(PROCESSED_MARKER_ATTR)) continue;
       if (this.observedPosts.has(post)) continue;
       this.observedPosts.add(post);

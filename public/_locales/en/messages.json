@@ -545,6 +545,9 @@
   "seedPhraseLength": {
     "message": "Seed phrase length"
   },
+  "unexpectedError": {
+    "message": "Well, that wasn't supposed to happen"
+  },
   "oops": {
     "message": "Oops!"
   },
@@ -4059,6 +4062,9 @@
   },
   "activateBounty": {
     "message": "Activate Bounty"
+  },
+  "shopWithTempleCard": {
+    "message": "Shop with Temple Card"
   },
   "activating": {
     "message": "Activating..."

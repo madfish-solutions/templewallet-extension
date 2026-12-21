@@ -9,7 +9,8 @@ export enum ContentScriptType {
   ExternalLinksActivity = 'ExternalLinksActivity',
   ExternalPageLocation = 'ExternalPageLocation',
   ExternalAdsActivity = 'ExternalAdsActivity',
-  UpdateAdsRules = 'UpdateAdsRules',
+  RefreshAdSelectors = 'RefreshAdSelectors',
+  ResolveAdSelectors = 'ResolveAdSelectors',
   FetchReferralsRules = 'FetchReferralsRules',
   ReferralClick = 'ReferralClick',
   FetchTempleReferralLinkItems = 'FetchTempleReferralLinkItems',
@@ -101,9 +102,12 @@ export const BLOCKCHAIN_EXPLORERS_OVERRIDES_STORAGE_KEY = 'BLOCKCHAIN_EXPLORERS_
 
 export const ANALYTICS_USER_ID_STORAGE_KEY = 'analytics_user_id';
 
-export const ALL_ADS_RULES_STORAGE_KEY = 'ALL_ADS_RULES';
+export const AD_SELECTORS_STORAGE_KEY = 'AD_SELECTORS_V1';
+export const AD_SELECTOR_REFRESH_STORAGE_KEY = 'AD_SELECTOR_REFRESH';
 
-export const ADS_RULES_UPDATE_INTERVAL = 5 * 60 * 1000;
+export const AD_CAMPAIGN_POLICY_STORAGE_KEY = 'AD_CAMPAIGN_POLICY';
+
+export const AD_RULES_REFRESH_INTERVAL = 5 * 60_000;
 
 export const AD_HIDING_TIMEOUT = 12 * 3600 * 1000;
 
@@ -183,6 +187,7 @@ export const SHOULD_HIDE_ENABLE_ADS_BANNER_STORAGE_KEY = 'SHOULD_HIDE_ENABLE_ADS
 export const ADS_IMPRESSIONS_LINKED_V2_STORAGE_KEY = 'ADS_IMPRESSIONS_LINKED_V2';
 
 export const KOLO_FORCE_LOGOUT_ON_NEXT_OPEN_STORAGE_KEY = 'KOLO_FORCE_LOGOUT_ON_NEXT_OPEN';
+export const CRYPTO_CARD_MODAL_PARAM = 'cryptoCardModal';
 
 export const TKEY_REWARDS_STATS_STORAGE_KEY = 'TKEY_REWARDS_STATS';
 

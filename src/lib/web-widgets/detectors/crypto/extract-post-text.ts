@@ -1,4 +1,4 @@
-import { TWEET_TEXT } from '../../x-dom/selectors';
+import { findPostText } from '../../x-dom/selectors';
 
 const isExcludedAnchor = (anchor: HTMLAnchorElement): boolean => {
   if ((anchor.textContent ?? '').startsWith('@')) return true;
@@ -11,7 +11,7 @@ const isExcludedAnchor = (anchor: HTMLAnchorElement): boolean => {
 };
 
 export const extractPostText = (post: HTMLElement): string => {
-  const root = post.querySelector(TWEET_TEXT);
+  const root = findPostText(post);
   if (!root) return '';
 
   let out = '';
