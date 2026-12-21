@@ -4337,15 +4337,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@noble/post-quantum@npm:0.4.1":
-  version: 0.4.1
-  resolution: "@noble/post-quantum@npm:0.4.1"
-  dependencies:
-    "@noble/hashes": "npm:1.8.0"
-  checksum: 10c0/1034ed389f60c890b0de3e47844db1eb6906ae59bb22d3617b110cdaa95c28c6799ea244bf140537e7c98f1bff4ee248efaa68e0ebbe491819d82e748ed51bf8
-  languageName: node
-  linkType: hard
-
 "@noble/post-quantum@npm:0.7.1":
   version: 0.7.1
   resolution: "@noble/post-quantum@npm:0.7.1"
@@ -14525,28 +14516,24 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ox@npm:0.16.4":
-  version: 0.16.4
-  resolution: "ox@npm:0.16.4"
+"ox@npm:0.14.67":
+  version: 0.14.67
+  resolution: "ox@npm:0.14.67"
   dependencies:
     "@adraffy/ens-normalize": "npm:^1.11.0"
     "@noble/ciphers": "npm:^1.3.0"
     "@noble/curves": "npm:1.9.1"
     "@noble/hashes": "npm:^1.8.0"
-    "@noble/post-quantum": "npm:0.4.1"
     "@scure/bip32": "npm:^1.7.0"
     "@scure/bip39": "npm:^1.6.0"
     abitype: "npm:^1.2.3"
     eventemitter3: "npm:5.0.1"
   peerDependencies:
-    fastslhdsa: ^0.1.0
     typescript: ">=5.4.0"
   peerDependenciesMeta:
-    fastslhdsa:
-      optional: true
     typescript:
       optional: true
-  checksum: 10c0/e59f4250ee570a87233b647050cc95d9454e32f29e18479e25c701ad0e8faf7392ef81ee0275c3ac12d50d52e9f216c594d2218d7b13622b1bc30b9fbba86674
+  checksum: 10c0/1c609abc4108e60d3b1031cfed5971c7d704047d934eb7ecd14873fc3a25f4f618c70b3178d64ca4bd2b50924e38b435fd604d5341e87dc62bd5435aba4e4526
   languageName: node
   linkType: hard
 
@@ -17817,7 +17804,7 @@ __metadata:
     use-force-update: "npm:1.0.7"
     util: "npm:0.11.1"
     uuid: "npm:^11.0.3"
-    viem: "npm:^2.58.13"
+    viem: "npm:2.58.11"
     vm-browserify: "npm:^1.1.2"
     wasm-themis: "npm:0.14.6"
     webextension-polyfill: "npm:^0.10.0"
@@ -18843,9 +18830,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"viem@npm:^2.58.13":
-  version: 2.58.13
-  resolution: "viem@npm:2.58.13"
+"viem@npm:2.58.11":
+  version: 2.58.11
+  resolution: "viem@npm:2.58.11"
   dependencies:
     "@noble/curves": "npm:1.9.1"
     "@noble/hashes": "npm:1.8.0"
@@ -18853,7 +18840,7 @@ __metadata:
     "@scure/bip39": "npm:1.6.0"
     abitype: "npm:1.2.3"
     isows: "npm:1.0.7"
-    ox: "npm:0.16.4"
+    ox: "npm:0.14.67"
     ws: "npm:8.23.1"
   peerDependencies:
     mppx: ">=0.17.0"
@@ -18863,7 +18850,7 @@ __metadata:
       optional: true
     typescript:
       optional: true
-  checksum: 10c0/bb0240cd87a652033d1db10b31a38745d491add0ce1d91f7990ccbd9d9e7c42f70c59b5bd04811baee3292dd10853134b2bbb9bb00f2dd83ff1ab7dfd0579c17
+  checksum: 10c0/c0f31159e7fa977b323fe06f5a7b5e8679d3ffd4d77d4bcda1cfdaf9cb42fb4844e23fd49fd0d8cae73b779593cafee28d54763d100c52f65008a48da35cd207
   languageName: node
   linkType: hard
 
