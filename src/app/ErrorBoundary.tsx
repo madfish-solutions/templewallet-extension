@@ -1,8 +1,15 @@
-import React, { PropsWithChildren, Component, ErrorInfo, memo } from 'react';
+import React, { PropsWithChildren, Component, ErrorInfo, FC } from 'react';
 
 import clsx from 'clsx';
 
-import { ReactComponent as DangerIcon } from 'app/icons/danger.svg';
+import { IconBase } from 'app/atoms/IconBase';
+import { ReactComponent as RefreshIcon } from 'app/icons/base/refresh.svg';
+import { ReactComponent as SadUniversalIcon } from 'app/icons/monochrome/sad-universal.svg';
+import {
+  FULL_PAGE_LAYOUT_CONTAINER_CLASSNAME,
+  FULL_PAGE_WRAP_CLASSNAME,
+  LAYOUT_CONTAINER_CLASSNAME
+} from 'app/layouts/containers';
 import { t, T } from 'lib/i18n';
 import { getOnlineStatus } from 'lib/ui/get-online-status';
 import { HistoryAction, navigate } from 'lib/woozie';
@@ -23,7 +30,7 @@ export class DeadEndBoundaryError extends BoundaryError {
 }
 
 interface Props extends PropsWithChildren {
-  className?: string;
+  layout?: 'full-page' | 'window';
   whileMessage?: string;
 }
 
@@ -49,12 +56,16 @@ export default class ErrorBoundary extends Component<Props, ErrorBoundaryState> 
   }
 
   componentDidMount() {
-    window.addEventListener('reseterrorboundary', () => {
-      if (this.state.error) {
-        this.tryAgain();
-      }
-    });
+    window.addEventListener('reseterrorboundary', this.resetError);
   }
+
+  componentWillUnmount() {
+    window.removeEventListener('reseterrorboundary', this.resetError);
+  }
+
+  resetError = () => {
+    if (this.state.error) this.tryAgain();
+  };
 
   tryAgain = () => {
     const { error } = this.state;
@@ -67,58 +78,62 @@ export default class ErrorBoundary extends Component<Props, ErrorBoundaryState> 
   getDefaultErrorMessage() {
     const { whileMessage } = this.props;
     const online = getOnlineStatus();
-    const firstPart = whileMessage ? t('smthWentWrongWhile', [whileMessage]) : t('smthWentWrong');
+    const firstPart = whileMessage ? t('smthWentWrongWhile', [whileMessage]) : t('unexpectedError');
 
     return online ? firstPart : [firstPart, t('mayHappenBecauseYouAreOffline')].join('. ');
   }
 
   render() {
-    const { className, children } = this.props;
+    const { children, layout } = this.props;
     const { error } = this.state;
 
-    const errorMessage = error instanceof BoundaryError ? error.message : this.getDefaultErrorMessage();
+    if (!error) return children;
 
-    return error ? (
-      <ErrorBoundaryContent errorMessage={errorMessage} onTryAgainClick={this.tryAgain} className={className} />
-    ) : (
-      children
+    const errorMessage = error instanceof BoundaryError ? error.message : this.getDefaultErrorMessage();
+    const content = <ErrorBoundaryContent errorMessage={errorMessage} onTryAgainClick={this.tryAgain} />;
+
+    if (!layout) return content;
+
+    const fullPage = layout === 'full-page';
+
+    return (
+      <div className={clsx('flex min-h-screen font-inter antialiased', fullPage && FULL_PAGE_WRAP_CLASSNAME)}>
+        <div
+          className={clsx(
+            LAYOUT_CONTAINER_CLASSNAME,
+            'flex bg-background',
+            fullPage && [FULL_PAGE_LAYOUT_CONTAINER_CLASSNAME, 'shadow-bottom']
+          )}
+        >
+          {content}
+        </div>
+      </div>
     );
   }
 }
 
 interface ErrorBoundaryContentProps {
   errorMessage: string;
-  className?: string;
   onTryAgainClick: EmptyFn;
 }
 
-const ErrorBoundaryContent = memo<ErrorBoundaryContentProps>(({ errorMessage, className, onTryAgainClick }) => (
-  <div className={clsx('w-full flex items-center justify-center', className)}>
-    <div className="max-w-xs p-4 flex flex-col items-center text-red-600">
-      <DangerIcon className="h-16 w-auto stroke-current" />
-
-      <h2 className="mb-1 text-2xl">
-        <T id="oops" />
-      </h2>
-
-      <p className="mb-4 text-sm opacity-90 text-center font-light">{errorMessage}</p>
-
-      <button
-        className={clsx(
-          'mb-6 px-4 py-1',
-          'bg-red-500 rounded-sm',
-          'border border-black/5',
-          'flex items-center',
-          'text-white text-shadow-black',
-          'text-sm font-semibold',
-          'transition duration-300 ease-in-out',
-          'opacity-90 hover:opacity-100',
-          'shadow-xs hover:shadow-sm'
-        )}
-        onClick={onTryAgainClick}
-      >
-        <T id="tryAgain" />
-      </button>
+const ErrorBoundaryContent: FC<ErrorBoundaryContentProps> = ({ errorMessage, onTryAgainClick }) => (
+  <div className="w-full grow flex flex-col items-center justify-center gap-4 px-2.5 py-5 wrap-anywhere">
+    <div className="w-full flex flex-col items-center gap-2">
+      <SadUniversalIcon className="size-[92px] fill-grey-3 stroke-grey-3" aria-hidden="true" />
+      <span className="text-center text-font-medium-bold text-grey-2">{errorMessage}</span>
     </div>
+
+    <button
+      type="button"
+      className={clsx(
+        'flex items-center px-2 py-1 rounded-md text-font-description-bold',
+        'bg-secondary-low text-secondary hover:bg-secondary-hover-low hover:text-secondary-hover'
+      )}
+      onClick={onTryAgainClick}
+    >
+      <IconBase Icon={RefreshIcon} size={12} />
+      <T id="reload" />
+    </button>
   </div>
-));
+);

@@ -5,6 +5,7 @@ import clsx from 'clsx';
 import { IdenticonInitials } from 'app/atoms/Identicon';
 import { ReactComponent as ArrowUpArrowDownSvg } from 'app/icons/base/arrow_up_arrow_down.svg';
 import { ReactComponent as DocumentsSvg } from 'app/icons/base/documents.svg';
+import { ReactComponent as GiftSvg } from 'app/icons/base/gift.svg';
 import { ReactComponent as IncomeSvg } from 'app/icons/base/income.svg';
 import { ReactComponent as OkSvg } from 'app/icons/base/ok.svg';
 import { ReactComponent as SendSvg } from 'app/icons/base/send.svg';
@@ -83,6 +84,12 @@ const StatusTagPending = (
 export function getTitleByKind(kind: FaceKind, transferType?: ActivityOperTransferType, bridgeCounterpart?: string) {
   if (kind === 'bundle') return 'Bundle';
 
+  if (kind === 'reward') return 'Reward';
+
+  if (kind === 'templeBakery') return 'Temple Bakery';
+
+  if (kind === 'cashback') return 'Cashback';
+
   if (kind === ActivityOperKindEnum.interaction) return 'Interaction';
 
   if (kind === ActivityOperKindEnum.approve) return 'Approve';
@@ -105,6 +112,8 @@ const TransferTypeTitle: Record<ActivityOperTransferType, string> = {
 };
 
 export function getIconByKind(kind: FaceKind, transferType?: ActivityOperTransferType, isBridge?: boolean) {
+  if (kind === 'reward' || kind === 'templeBakery') return GiftSvg;
+
   if (kind === 'bundle') return DocumentsSvg;
 
   if (kind === ActivityOperKindEnum.interaction) return DocumentsSvg;
