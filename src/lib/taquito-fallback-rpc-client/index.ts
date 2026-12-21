@@ -141,7 +141,7 @@ export class FallbackRpcClient extends RpcClient {
 
         return result;
       } catch (err) {
-        if (!shouldFallbackToNext(err) || i === candidates.length - 1) {
+        if (!shouldFallback(err) || i === candidates.length - 1) {
           throw err;
         }
       }
@@ -339,6 +339,7 @@ export class FallbackRpcClient extends RpcClient {
 
   deleteAllCachedData() {
     this.clients.forEach(client => client.deleteAllCachedData());
+    this.nodes.forEach(node => node.head = undefined);
   }
 
   async getChainId() {

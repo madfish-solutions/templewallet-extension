@@ -278,7 +278,7 @@ export class FastRpcClient extends RpcClient {
 
   private refreshLatestBlockHeader = onlyOncePerExec(async () => {
     const newRefreshedAt = Date.now();
-    if (newRefreshedAt - this.blockHeaderRefreshedAt > BLOCK_REFRESH_MIN_INTERVAL) {
+    if (!this.latestBlockHeader || newRefreshedAt - this.blockHeaderRefreshedAt > BLOCK_REFRESH_MIN_INTERVAL) {
       this.blockHeaderRefreshedAt = newRefreshedAt;
       this.latestBlockHeader = await super.getBlockHeader();
     }
