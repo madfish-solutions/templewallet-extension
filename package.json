@@ -1,6 +1,6 @@
 {
   "name": "temple-wallet",
-  "version": "2.0.35",
+  "version": "2.0.36",
   "private": true,
   "packageManager": "yarn@4.15.0",
   "scripts": {
@@ -214,7 +214,7 @@
     "use-force-update": "1.0.7",
     "util": "0.11.1",
     "uuid": "^11.0.3",
-    "viem": "^2.57.7",
+    "viem": "2.58.11",
     "vm-browserify": "^1.1.2",
     "wasm-themis": "0.14.6",
     "webextension-polyfill": "^0.10.0",
@@ -265,7 +265,8 @@
     "request/form-data": "^2.5.6",
     "useragent/semver": "^5.7.2",
     "ws@^7": "^7.5.11",
-    "ws@^8": "^8.21.0"
+    "ws@^8": "^8.23.0",
+    "websocket-driver@^0.7.4": "^0.8.3"
   },
   "optionalDependencies": {
     "@temple-wallet/extension-ads": "23.0.0"
