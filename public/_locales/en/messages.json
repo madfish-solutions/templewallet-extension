@@ -4066,6 +4066,18 @@
   "shopWithTempleCard": {
     "message": "Shop with Temple Card"
   },
+  "cardReady": {
+    "message": "Card-Ready"
+  },
+  "cardReadyIntroDescription": {
+    "message": "Top up Tezos (XTZ) and pay with Apple Pay or Google Pay. Crypto converts to fiat as you pay."
+  },
+  "cardReadyIntroDisclaimer": {
+    "message": "Temple provides an interface powered by Kolo"
+  },
+  "openTempleCard": {
+    "message": "Open Temple Card"
+  },
   "activating": {
     "message": "Activating..."
   },

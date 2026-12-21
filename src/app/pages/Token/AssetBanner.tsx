@@ -20,12 +20,12 @@ import { useAccountAddressForEvm, useAccountAddressForTezos, useTezosChainByChai
 import { ChainId, ChainOfKind, OneOfChains, PublicKeyHash, useEvmChainByChainId } from 'temple/front/chains';
 import { TempleChainKind } from 'temple/types';
 
-import { EarnTag } from './EarnTag';
 import { TokenPageSelectors } from './selectors';
 
 interface AssetBannerProps<T extends TempleChainKind> {
   chainId: ChainId<T>;
   assetSlug: string;
+  tag?: ReactNode;
 }
 
 interface AssetBannerHOCConfig<T extends TempleChainKind> {
@@ -45,7 +45,7 @@ const AssetBannerHOC = <T extends TempleChainKind>({
   AssetIconWithNetwork,
   chainKind
 }: AssetBannerHOCConfig<T>) =>
-  memo<AssetBannerProps<T>>(({ chainId, assetSlug }) => {
+  memo<AssetBannerProps<T>>(({ chainId, assetSlug, tag }) => {
     const accountAddress = useAccountAddress();
     const network = useChainByChainId(chainId);
 
@@ -64,7 +64,7 @@ const AssetBannerHOC = <T extends TempleChainKind>({
 
           <NamesComp assetName={assetName} network={network} />
 
-          <EarnTag chainKind={chainKind} chainId={chainId} assetSlug={assetSlug} />
+          {tag}
         </div>
 
         <div className="flex flex-col">
