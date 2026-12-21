@@ -63,7 +63,7 @@ interface FallbackRpcClientOptions {
   clients?: FastRpcClient[];
 }
 
-const DEFAULT_HEALTH_CHECK_INTERVAL_MS = 10_000;
+const DEFAULT_HEALTH_CHECK_INTERVAL_MS = 1_000;
 
 /**
  * Tries FastRpcClient instances in order until one succeeds.
