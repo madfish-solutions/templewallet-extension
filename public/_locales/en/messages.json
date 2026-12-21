@@ -2243,6 +2243,26 @@
   "dappHandshakeWarning": {
     "message": "A DApp usually does not request handshakes while it is connected, so this dApp may be hacked. Proceed with caution"
   },
+  "reconnect": {
+    "message": "Reconnect"
+  },
+  "reconnectHandshakeDescription": {
+    "message": "This Dapp is requesting a new handshake for your wallet connection."
+  },
+  "securityRecommendation": {
+    "message": "Security recommendation"
+  },
+  "reconnectSecurityRecommendation": {
+    "message": "Dapps rarely ask to reconnect. Only proceed if you know this Dapp, deleted site data or reinstalled the wallet."
+  },
+  "sinceDate": {
+    "message": "Since $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
   "confirmActionOnDevice": {
     "message": "Confirm the action on"
   },

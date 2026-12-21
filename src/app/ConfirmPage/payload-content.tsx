@@ -2,7 +2,7 @@ import React, { FC, memo } from 'react';
 
 import type { Omit as StrictOmit } from 'viem';
 
-import { Alert, CaptionAlert, IconBase } from 'app/atoms';
+import { CaptionAlert, IconBase } from 'app/atoms';
 import { ReactComponent as UnlockFillIcon } from 'app/icons/base/unlock_fill.svg';
 import { AccountCard } from 'app/templates/account-card';
 import { EvmTransactionView } from 'app/templates/EvmTransactionView';
@@ -27,6 +27,7 @@ import { TempleChainKind } from 'temple/types';
 
 import { AddAssetView } from './add-asset/add-asset-view';
 import { AddChainView } from './add-chain/add-chain-view';
+import { ReconnectHandshakeView } from './reconnect-handshake-view';
 
 type DAppPayload<T extends TempleChainKind> = T extends TempleChainKind.EVM
   ? TempleEvmDAppPayload
@@ -213,7 +214,7 @@ const PayloadContentHOC = <
     <div className="w-full flex flex-col">
       {(() => {
         if (payload.type === 'handshake') {
-          return <Alert type="warning" description={<T id="dappHandshakeWarning" />} />;
+          return <ReconnectHandshakeView payload={payload} />;
         }
 
         if (payload.type === 'connect') {
