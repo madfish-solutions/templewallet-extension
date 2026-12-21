@@ -23,9 +23,9 @@ export const CardReadyIntroModal: FC<CardReadyIntroModalProps> = ({ onOpenCardCl
     if (opened) void setShown(true);
   }, [opened, setShown]);
 
-  const close = () => setOpened(false);
+  const close = (): void => setOpened(false);
 
-  const handleOpenCardClick = () => {
+  const handleOpenCardClick = (): void => {
     close();
     onOpenCardClick();
   };

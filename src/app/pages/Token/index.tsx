@@ -1,4 +1,4 @@
-import React, { FC, memo, useLayoutEffect, useMemo } from 'react';
+import React, { FC, memo, Suspense, useLayoutEffect, useMemo } from 'react';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -133,8 +133,12 @@ const TezosTokenPage: FC<TezosTokenPageProps> = ({ chainId, assetSlug }) => {
       </PageLayout>
 
       <DepositModal chainKind={TempleChainKind.Tezos} opened={depositModalOpened} onRequestClose={closeDepositModal} />
-      <KoloCardWidgetModal opened={cryptoCardModalOpened} onRequestClose={closeCryptoCardModal} />
-      {isCardReadyAsset && <CardReadyIntroModal onOpenCardClick={openCryptoCardModal} />}
+      {isCardReadyAsset && (
+        <Suspense fallback={null}>
+          <KoloCardWidgetModal opened={cryptoCardModalOpened} onRequestClose={closeCryptoCardModal} />
+          <CardReadyIntroModal onOpenCardClick={openCryptoCardModal} />
+        </Suspense>
+      )}
     </>
   );
 };
