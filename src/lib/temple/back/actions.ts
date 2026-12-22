@@ -87,7 +87,13 @@ import {
   sendTransactionPayloadValidationSchema,
   switchEthChainPayloadValidationSchema
 } from './evm-validation-schemas';
-import { decideHandshakePairing, resolveHandshakePairing, shouldDropHandshakeForOrigin } from './handshake-pairing';
+import {
+  releasePendingHandshake,
+  resolveHandshakePairing,
+  retainPendingHandshake,
+  shouldDropHandshakeForOrigin,
+  type PendingHandshake
+} from './handshake-pairing';
 import { requestConfirm } from './request-confirm';
 import {
   toFront,
@@ -126,7 +132,7 @@ dAppQueue.on(PromisesQueue.COUNTERS_CHANGE_EVENT_NAME, (counters: PromisesQueueC
 });
 
 const pendingPreEnqueueTezosKeys = new Set<string>();
-const pendingReconnectOrigins = new Set<string>();
+const pendingHandshakes = new Map<string, PendingHandshake>();
 
 const castWindowId = (windowId: number | nullish) =>
   windowId === browser.windows.WINDOW_ID_NONE ? null : (windowId ?? null);
@@ -750,7 +756,7 @@ type ProcessedBeaconMessage = {
 function confirmHandshakeRequest(
   origin: string,
   req: Beacon.PostMessagePairingRequest,
-  session: { pkh: string; pairedAt?: number }
+  session: { pkh: string; pairedAt?: number } | undefined
 ) {
   const id = nanoid();
 
@@ -773,8 +779,8 @@ function confirmHandshakeRequest(
           ...(typeof req.icon === 'string' ? { icon: req.icon } : {})
         },
         publicKey: req.publicKey,
-        pairedAccountPkh: session.pkh,
-        ...(session.pairedAt != null ? { pairedAt: session.pairedAt } : {})
+        ...(session ? { pairedAccountPkh: session.pkh } : {}),
+        ...(session?.pairedAt != null ? { pairedAt: session.pairedAt } : {})
       },
       onDecline: async () => {
         const connectedDApp = await getTezosDApp(origin).catch(() => null);
@@ -884,24 +890,11 @@ export async function processBeacon(
 
   // Process handshake
   if (req.type === Beacon.MessageType.HandshakeRequest) {
-    if (shouldDropHandshakeForOrigin(origin, pendingReconnectOrigins)) {
+    if (shouldDropHandshakeForOrigin(origin, req.publicKey, pendingHandshakes)) {
       return abortHandshakeResponse(resBase, encrypted, recipientPubKey);
     }
 
-    const storedPublicKey = (await Beacon.getDAppPublicKey(origin)) ?? undefined;
-    const connectedDApp = await getTezosDApp(origin);
-    const handshakeDecision = decideHandshakePairing({
-      storedPublicKey,
-      requestPublicKey: req.publicKey,
-      hasSession: Boolean(connectedDApp)
-    });
-
-    if (handshakeDecision === 'reconnect') {
-      if (shouldDropHandshakeForOrigin(origin, pendingReconnectOrigins)) {
-        return abortHandshakeResponse(resBase, encrypted, recipientPubKey);
-      }
-      pendingReconnectOrigins.add(origin);
-    }
+    retainPendingHandshake(origin, req.publicKey, pendingHandshakes);
 
     try {
       const newKeyPair = await Beacon.getOrCreateKeyPair();
@@ -922,9 +915,7 @@ export async function processBeacon(
 
       return abortHandshakeResponse(resBase, encrypted, recipientPubKey);
     } finally {
-      if (handshakeDecision === 'reconnect') {
-        pendingReconnectOrigins.delete(origin);
-      }
+      releasePendingHandshake(origin, req.publicKey, pendingHandshakes);
     }
   }
 

@@ -1,10 +1,18 @@
 import type { TezosDAppSession } from 'app/storage/dapps';
 
-import { decideHandshakePairing, resolveHandshakePairing, shouldDropHandshakeForOrigin } from './handshake-pairing';
+import {
+  decideHandshakePairing,
+  releasePendingHandshake,
+  resolveHandshakePairing,
+  retainPendingHandshake,
+  shouldDropHandshakeForOrigin,
+  type PendingHandshake
+} from './handshake-pairing';
 
 const ORIGIN = 'https://paired.example';
 const STORED_KEY = 'stored-beacon-key';
 const NEW_KEY = 'new-beacon-key';
+const OTHER_KEY = 'other-beacon-key';
 
 const session: TezosDAppSession = {
   network: 'mainnet',
@@ -35,6 +43,16 @@ describe('decideHandshakePairing', () => {
     ).toBe('reconnect');
   });
 
+  it('asks to reconnect when a stored key changes before a session exists', () => {
+    expect(
+      decideHandshakePairing({
+        storedPublicKey: STORED_KEY,
+        requestPublicKey: NEW_KEY,
+        hasSession: false
+      })
+    ).toBe('reconnect');
+  });
+
   it('keeps the silent first-handshake path for a new origin', () => {
     expect(
       decideHandshakePairing({
@@ -57,11 +75,26 @@ describe('decideHandshakePairing', () => {
 });
 
 describe('shouldDropHandshakeForOrigin', () => {
-  it('drops further handshakes while a Reconnect prompt is pending for that origin', () => {
-    const pendingReconnectOrigins = new Set([ORIGIN]);
+  it('drops a handshake with another key while one is already pending for that origin', () => {
+    const pendingHandshakes = new Map<string, PendingHandshake>([[ORIGIN, { publicKey: NEW_KEY, count: 1 }]]);
 
-    expect(shouldDropHandshakeForOrigin(ORIGIN, pendingReconnectOrigins)).toBe(true);
-    expect(shouldDropHandshakeForOrigin('https://other.example', pendingReconnectOrigins)).toBe(false);
+    expect(shouldDropHandshakeForOrigin(ORIGIN, OTHER_KEY, pendingHandshakes)).toBe(true);
+    expect(shouldDropHandshakeForOrigin(ORIGIN, NEW_KEY, pendingHandshakes)).toBe(false);
+    expect(shouldDropHandshakeForOrigin('https://other.example', OTHER_KEY, pendingHandshakes)).toBe(false);
+  });
+
+  it('keeps the pending key until every same-key handshake finishes', () => {
+    const pendingHandshakes = new Map<string, PendingHandshake>();
+
+    retainPendingHandshake(ORIGIN, NEW_KEY, pendingHandshakes);
+    retainPendingHandshake(ORIGIN, NEW_KEY, pendingHandshakes);
+    releasePendingHandshake(ORIGIN, NEW_KEY, pendingHandshakes);
+
+    expect(shouldDropHandshakeForOrigin(ORIGIN, OTHER_KEY, pendingHandshakes)).toBe(true);
+
+    releasePendingHandshake(ORIGIN, NEW_KEY, pendingHandshakes);
+
+    expect(shouldDropHandshakeForOrigin(ORIGIN, OTHER_KEY, pendingHandshakes)).toBe(false);
   });
 });
 
@@ -101,6 +134,25 @@ describe('resolveHandshakePairing', () => {
     ).resolves.toBe(true);
 
     expect(confirmReconnect).toHaveBeenCalledWith(session);
+    expect(savePublicKey).toHaveBeenCalledWith(ORIGIN, NEW_KEY);
+  });
+
+  it('prompts and replaces the key when there is no session yet', async () => {
+    const savePublicKey = jest.fn(async () => undefined);
+    const confirmReconnect = jest.fn(async () => true);
+
+    await expect(
+      resolveHandshakePairing({
+        origin: ORIGIN,
+        requestPublicKey: NEW_KEY,
+        storedPublicKey: STORED_KEY,
+        session: undefined,
+        confirmReconnect,
+        savePublicKey
+      })
+    ).resolves.toBe(true);
+
+    expect(confirmReconnect).toHaveBeenCalledWith(undefined);
     expect(savePublicKey).toHaveBeenCalledWith(ORIGIN, NEW_KEY);
   });
 

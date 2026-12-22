@@ -2237,12 +2237,6 @@
   "connectWallet": {
     "message": "Connect Wallet"
   },
-  "newHandshake": {
-    "message": "New Handshake"
-  },
-  "dappHandshakeWarning": {
-    "message": "A DApp usually does not request handshakes while it is connected, so this dApp may be hacked. Proceed with caution"
-  },
   "reconnect": {
     "message": "Reconnect"
   },
@@ -2253,7 +2247,7 @@
     "message": "Security recommendation"
   },
   "reconnectSecurityRecommendation": {
-    "message": "Dapps rarely ask to reconnect. Only proceed if you know this Dapp, deleted site data or reinstalled the wallet."
+    "message": "Dapps rarely ask to reconnect. Only proceed if you trust this Dapp and recently deleted its site data."
   },
   "sinceDate": {
     "message": "Since $date$",

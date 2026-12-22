@@ -2,6 +2,11 @@ import type { TezosDAppSession } from 'app/storage/dapps';
 
 type HandshakePairingDecision = 'accept' | 'reject' | 'reconnect';
 
+export interface PendingHandshake {
+  publicKey: string;
+  count: number;
+}
+
 interface DecideHandshakePairingParams {
   storedPublicKey: string | undefined;
   requestPublicKey: string;
@@ -13,18 +18,50 @@ export function decideHandshakePairing({
   requestPublicKey,
   hasSession
 }: DecideHandshakePairingParams): HandshakePairingDecision {
-  if (hasSession) {
-    if (!storedPublicKey) return 'reject';
+  if (!storedPublicKey) return hasSession ? 'reject' : 'accept';
 
-    return storedPublicKey === requestPublicKey ? 'accept' : 'reconnect';
-  }
-
-  // New / unpaired origins keep the silent first-handshake path. Connect stays a separate step.
-  return 'accept';
+  return storedPublicKey === requestPublicKey ? 'accept' : 'reconnect';
 }
 
-export function shouldDropHandshakeForOrigin(origin: string, pendingReconnectOrigins: ReadonlySet<string>): boolean {
-  return pendingReconnectOrigins.has(origin);
+export function shouldDropHandshakeForOrigin(
+  origin: string,
+  requestPublicKey: string,
+  pendingHandshakes: ReadonlyMap<string, PendingHandshake>
+): boolean {
+  const pending = pendingHandshakes.get(origin);
+
+  return pending != null && pending.publicKey !== requestPublicKey;
+}
+
+export function retainPendingHandshake(
+  origin: string,
+  publicKey: string,
+  pendingHandshakes: Map<string, PendingHandshake>
+) {
+  const pending = pendingHandshakes.get(origin);
+
+  if (pending) {
+    pending.count += 1;
+    return;
+  }
+
+  pendingHandshakes.set(origin, { publicKey, count: 1 });
+}
+
+export function releasePendingHandshake(
+  origin: string,
+  publicKey: string,
+  pendingHandshakes: Map<string, PendingHandshake>
+) {
+  const pending = pendingHandshakes.get(origin);
+  if (!pending || pending.publicKey !== publicKey) return;
+
+  if (pending.count <= 1) {
+    pendingHandshakes.delete(origin);
+    return;
+  }
+
+  pending.count -= 1;
 }
 
 interface ResolveHandshakePairingParams {
@@ -32,7 +69,7 @@ interface ResolveHandshakePairingParams {
   requestPublicKey: string;
   storedPublicKey: string | undefined;
   session: TezosDAppSession | undefined;
-  confirmReconnect: (session: TezosDAppSession) => Promise<boolean>;
+  confirmReconnect: (session?: TezosDAppSession) => Promise<boolean>;
   savePublicKey: (origin: string, publicKey: string) => Promise<void>;
 }
 
@@ -56,8 +93,6 @@ export async function resolveHandshakePairing({
     await savePublicKey(origin, requestPublicKey);
     return true;
   }
-
-  if (!session) return false;
 
   const confirmed = await confirmReconnect(session);
   if (!confirmed) return false;
