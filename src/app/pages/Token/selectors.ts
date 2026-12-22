@@ -4,6 +4,7 @@ export enum TokenPageSelectors {
   addressModeSwitchButton = 'Token Page/Address Mode Switch Button',
   earnTag = 'Token Page/Earn Tag',
   cardReadyTag = 'Token Page/Card-Ready Tag',
+  cardReadyIntroView = 'Token Page/Card-Ready Intro View',
   cardReadyIntroOpenCardButton = 'Token Page/Card-Ready Intro Open Card Button',
   cardReadyIntroCloseButton = 'Token Page/Card-Ready Intro Close Button'
 }

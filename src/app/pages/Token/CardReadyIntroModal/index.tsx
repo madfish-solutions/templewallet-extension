@@ -1,11 +1,13 @@
-import { FC, useEffect, useState } from 'react';
+import { FC, useState } from 'react';
 
 import { ActionsButtonsBox } from 'app/atoms/PageModal';
 import { MiniPageModal } from 'app/atoms/PageModal/mini-page-modal';
 import { StyledButton } from 'app/atoms/StyledButton';
+import { AnalyticsEventCategory, useAnalytics } from 'lib/analytics';
 import { CARD_READY_INTRO_SHOWN_STORAGE_KEY } from 'lib/constants';
 import { T } from 'lib/i18n';
 import { useStorage } from 'lib/temple/front';
+import { useDidMount } from 'lib/ui/hooks';
 
 import { TokenPageSelectors } from '../selectors';
 
@@ -18,10 +20,14 @@ interface CardReadyIntroModalProps {
 export const CardReadyIntroModal: FC<CardReadyIntroModalProps> = ({ onOpenCardClick }) => {
   const [shown, setShown] = useStorage<boolean>(CARD_READY_INTRO_SHOWN_STORAGE_KEY, false);
   const [opened, setOpened] = useState(!shown);
+  const { trackEvent } = useAnalytics();
 
-  useEffect(() => {
-    if (opened) void setShown(true);
-  }, [opened, setShown]);
+  useDidMount(() => {
+    if (!opened) return;
+
+    void setShown(true);
+    trackEvent(TokenPageSelectors.cardReadyIntroView, AnalyticsEventCategory.PageOpened);
+  });
 
   const close = (): void => setOpened(false);
 
@@ -38,9 +44,7 @@ export const CardReadyIntroModal: FC<CardReadyIntroModalProps> = ({ onOpenCardCl
       closeTestID={TokenPageSelectors.cardReadyIntroCloseButton}
     >
       <div className="flex flex-col items-center gap-6 px-4 pt-4 pb-2">
-        <div className="relative w-63 h-33.5 overflow-hidden">
-          <img src={templeCardImgSrc} alt="" className="absolute left-0 top-[-9.56%] w-full h-[126.04%] max-w-none" />
-        </div>
+        <img src={templeCardImgSrc} alt="" className="w-63 h-33.5" />
 
         <div className="flex flex-col gap-6 px-4 text-center">
           <p className="text-font-medium">
