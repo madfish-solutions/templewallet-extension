@@ -30,7 +30,7 @@ export const CopyAccountAddresses = memo<CopyAccountAddressesProps>(
   )
 );
 
-const CopyAddressButton = memo<{ address?: string; chainKind: TempleChainKind; testID?: string }>(
+export const CopyAddressButton = memo<{ address?: string; chainKind: TempleChainKind; testID?: string }>(
   ({ address, chainKind, testID }) => {
     const handleClick = useCopyText(address, true);
 

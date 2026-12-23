@@ -193,6 +193,7 @@ export const ConfirmDAppForm = memo<ConfirmDAppFormProps>(
 
     const shouldShowProgress =
       payload.type !== 'connect' &&
+      payload.type !== 'handshake' &&
       payload.type !== 'add_chain' &&
       payload.type !== 'add_asset' &&
       totalRequestsCount > 1;
@@ -341,12 +342,10 @@ export const ConfirmDAppForm = memo<ConfirmDAppFormProps>(
           };
         case 'handshake':
           return {
-            title: <T id="newHandshake" />,
-            confirmButtonName: <T id={error ? 'retry' : 'confirm'} />,
-            confirmTestID: error
-              ? ConfirmPageSelectors.ConfirmOperationsAction_RetryButton
-              : ConfirmPageSelectors.ConfirmOperationsAction_ConfirmButton,
-            declineTestID: ConfirmPageSelectors.ConfirmOperationsAction_RejectButton
+            title: <T id="reconnect" />,
+            confirmButtonName: <T id="reconnect" />,
+            confirmTestID: ConfirmPageSelectors.HandshakeAction_ReconnectButton,
+            declineTestID: ConfirmPageSelectors.HandshakeAction_CancelButton
           };
         default:
           return {
@@ -384,7 +383,7 @@ export const ConfirmDAppForm = memo<ConfirmDAppFormProps>(
         contentPadding={false}
       >
         <div className="flex-1 p-4 gap-4">
-          {!showConflict && payload.type !== 'add_asset' && (
+          {!showConflict && payload.type !== 'add_asset' && payload.type !== 'handshake' && (
             <div className="mb-4 mx-3 flex items-center justify-between">
               <div className="flex items-center">
                 <Logo size={22} type="icon" />

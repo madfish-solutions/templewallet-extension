@@ -6,5 +6,8 @@ export enum ConfirmPageSelectors {
   ConfirmOperationsAction_RetryButton = 'ConfirmPage/ConfirmOperationsAction/RetryButton',
   ConfirmOperationsAction_ConfirmButton = 'ConfirmPage/ConfirmOperationsAction/ConfirmButton',
   SignAction_RejectButton = 'ConfirmPage/SignAction/RejectButton',
-  SignAction_SignButton = 'ConfirmPage/SignAction/SignButton'
+  SignAction_SignButton = 'ConfirmPage/SignAction/SignButton',
+  HandshakeAction_CancelButton = 'ConfirmPage/HandshakeAction/CancelButton',
+  HandshakeAction_ReconnectButton = 'ConfirmPage/HandshakeAction/ReconnectButton',
+  HandshakeAction_CopyTezosAddressButton = 'ConfirmPage/HandshakeAction/CopyTezosAddressButton'
 }

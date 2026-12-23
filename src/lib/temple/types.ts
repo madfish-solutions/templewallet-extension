@@ -380,6 +380,10 @@ interface TempleHandshakeDAppPayload extends TempleDAppPayloadBase {
   /** Beacon public key from the handshake that will replace the stored pairing key. */
   publicKey: string;
   chainType: TempleChainKind.Tezos;
+  /** Tezos address from the existing pairing for this origin, when a session exists. */
+  pairedAccountPkh?: string;
+  /** Pairing timestamp from the stored session, when available. */
+  pairedAt?: number;
 }
 
 interface TempleEvmDAppSignPayloadBase extends TempleEvmDAppPayloadBase {

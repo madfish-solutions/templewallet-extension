@@ -87,6 +87,13 @@ import {
   sendTransactionPayloadValidationSchema,
   switchEthChainPayloadValidationSchema
 } from './evm-validation-schemas';
+import {
+  releasePendingHandshake,
+  resolveHandshakePairing,
+  retainPendingHandshake,
+  shouldDropHandshakeForOrigin,
+  type PendingHandshake
+} from './handshake-pairing';
 import { requestConfirm } from './request-confirm';
 import {
   toFront,
@@ -125,6 +132,7 @@ dAppQueue.on(PromisesQueue.COUNTERS_CHANGE_EVENT_NAME, (counters: PromisesQueueC
 });
 
 const pendingPreEnqueueTezosKeys = new Set<string>();
+const pendingHandshakes = new Map<string, PendingHandshake>();
 
 const castWindowId = (windowId: number | nullish) =>
   windowId === browser.windows.WINDOW_ID_NONE ? null : (windowId ?? null);
@@ -745,7 +753,11 @@ type ProcessedBeaconMessage = {
   encrypted?: boolean;
 };
 
-function confirmHandshakeRequest(origin: string, req: Beacon.PostMessagePairingRequest) {
+function confirmHandshakeRequest(
+  origin: string,
+  req: Beacon.PostMessagePairingRequest,
+  session: { pkh: string; pairedAt?: number } | undefined
+) {
   const id = nanoid();
 
   return new Promise<boolean>(resolve => {
@@ -766,7 +778,9 @@ function confirmHandshakeRequest(origin: string, req: Beacon.PostMessagePairingR
           name: (typeof req.name === 'string' && req.name.trim()) || origin,
           ...(typeof req.icon === 'string' ? { icon: req.icon } : {})
         },
-        publicKey: req.publicKey
+        publicKey: req.publicKey,
+        ...(session ? { pairedAccountPkh: session.pkh } : {}),
+        ...(session?.pairedAt != null ? { pairedAt: session.pairedAt } : {})
       },
       onDecline: async () => {
         const connectedDApp = await getTezosDApp(origin).catch(() => null);
@@ -796,16 +810,31 @@ function confirmHandshakeRequest(origin: string, req: Beacon.PostMessagePairingR
 }
 
 async function acceptHandshakePairing(origin: string, req: Beacon.PostMessagePairingRequest) {
-  const storedPublicKey = await Beacon.getDAppPublicKey(origin);
+  const storedPublicKey = (await Beacon.getDAppPublicKey(origin)) ?? undefined;
   const connectedDApp = await getTezosDApp(origin);
 
-  if (!storedPublicKey) return !connectedDApp;
+  return resolveHandshakePairing({
+    origin,
+    requestPublicKey: req.publicKey,
+    storedPublicKey,
+    session: connectedDApp,
+    confirmReconnect: session => withInited(() => confirmHandshakeRequest(origin, req, session)),
+    savePublicKey: Beacon.saveDAppPublicKey
+  });
+}
 
-  const sameKey = storedPublicKey === req.publicKey;
+async function abortHandshakeResponse(
+  resBase: { version: string; id: string; beaconId?: string; senderId?: string },
+  encrypted: boolean,
+  recipientPubKey: string | null
+) {
+  const errorMsg = Beacon.encodeMessage<Beacon.Response>({
+    ...resBase,
+    type: Beacon.MessageType.Error,
+    errorType: Beacon.ErrorType.ABORTED_ERROR
+  });
 
-  if (sameKey && !connectedDApp) return true;
-
-  return withInited(() => confirmHandshakeRequest(origin, req));
+  return makeOptionallyEncryptedResponse(errorMsg, encrypted, recipientPubKey);
 }
 
 async function makeOptionallyEncryptedResponse(payload: string, encrypted: boolean, recipientPubKey: string | null) {
@@ -861,36 +890,33 @@ export async function processBeacon(
 
   // Process handshake
   if (req.type === Beacon.MessageType.HandshakeRequest) {
-    const newKeyPair = await Beacon.getOrCreateKeyPair();
-    const newCryptobox = await Beacon.sealCryptobox(
-      JSON.stringify({
-        ...resBase,
-        ...Beacon.PAIRING_RESPONSE_BASE,
-        publicKey: Beacon.toHex(newKeyPair.publicKey)
-      }),
-      Beacon.fromHex(req.publicKey)
-    );
-
-    const keysHaveBeenWritten = await dAppQueue.enqueue(async () => {
-      const accepted = await acceptHandshakePairing(origin, req);
-
-      if (!accepted) return false;
-
-      await Beacon.saveDAppPublicKey(origin, req.publicKey);
-      return true;
-    });
-
-    if (keysHaveBeenWritten) {
-      return { payload: newCryptobox };
+    if (shouldDropHandshakeForOrigin(origin, req.publicKey, pendingHandshakes)) {
+      return abortHandshakeResponse(resBase, encrypted, recipientPubKey);
     }
 
-    const errorMsg = Beacon.encodeMessage<Beacon.Response>({
-      ...resBase,
-      type: Beacon.MessageType.Error,
-      errorType: Beacon.ErrorType.ABORTED_ERROR
-    });
+    retainPendingHandshake(origin, req.publicKey, pendingHandshakes);
 
-    return makeOptionallyEncryptedResponse(errorMsg, encrypted, recipientPubKey);
+    try {
+      const newKeyPair = await Beacon.getOrCreateKeyPair();
+      const newCryptobox = await Beacon.sealCryptobox(
+        JSON.stringify({
+          ...resBase,
+          ...Beacon.PAIRING_RESPONSE_BASE,
+          publicKey: Beacon.toHex(newKeyPair.publicKey)
+        }),
+        Beacon.fromHex(req.publicKey)
+      );
+
+      const keysHaveBeenWritten = await dAppQueue.enqueue(() => acceptHandshakePairing(origin, req));
+
+      if (keysHaveBeenWritten) {
+        return { payload: newCryptobox };
+      }
+
+      return abortHandshakeResponse(resBase, encrypted, recipientPubKey);
+    } finally {
+      releasePendingHandshake(origin, req.publicKey, pendingHandshakes);
+    }
   }
 
   const res = await getBeaconResponse(req, resBase, origin);
