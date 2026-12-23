@@ -1,5 +1,4 @@
 import { EVM_TOKEN_SLUG } from 'lib/assets/defaults';
-import { EnvVars } from 'lib/env';
 import { EvmAssetStandard } from 'lib/evm/types';
 import type { TID } from 'lib/i18n';
 import { EvmNativeTokenMetadata } from 'lib/metadata/types';
@@ -145,7 +144,6 @@ export const ETHERLINK_RPC_URL = 'https://node.mainnet.etherlink.com';
 
 export const EVM_FALLBACK_RPC_URLS: Record<number, string[]> = {
   [ETHEREUM_MAINNET_CHAIN_ID]: [
-    `https://eth-rpc.kolibr.io${EnvVars.TEMPLE_WALLET_KOLIBRIO_PARAMS}`,
     'https://ethereum-rpc.publicnode.com',
     'https://eth.drpc.org',
     'https://eth.meowrpc.com',
@@ -164,7 +162,6 @@ export const EVM_FALLBACK_RPC_URLS: Record<number, string[]> = {
     'https://polygon.meowrpc.com'
   ],
   [COMMON_MAINNET_CHAIN_IDS.bsc]: [
-    `https://bsc.kolibr.io${EnvVars.TEMPLE_WALLET_KOLIBRIO_PARAMS}`,
     'https://bsc-rpc.publicnode.com',
     'https://bsc.drpc.org',
     'https://bsc.meowrpc.com',
@@ -182,7 +179,6 @@ export const EVM_FALLBACK_RPC_URLS: Record<number, string[]> = {
     'https://avalanche-public.nodies.app/ext/bc/C/rpc'
   ],
   [COMMON_MAINNET_CHAIN_IDS.arbitrum]: [
-    `https://arbitrum.kolibr.io${EnvVars.TEMPLE_WALLET_KOLIBRIO_PARAMS}`,
     'https://arbitrum-one-rpc.publicnode.com',
     'https://arbitrum.drpc.org',
     'https://arb-pokt.nodies.app',
@@ -201,7 +197,6 @@ export const EVM_FALLBACK_RPC_URLS: Record<number, string[]> = {
     'https://public-op-mainnet.fastnode.io'
   ],
   [COMMON_MAINNET_CHAIN_IDS.base]: [
-    `https://base.kolibr.io${EnvVars.TEMPLE_WALLET_KOLIBRIO_PARAMS}`,
     'https://base-rpc.publicnode.com',
     'https://mainnet.base.org',
     'https://base.llamarpc.com',
