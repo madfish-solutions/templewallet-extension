@@ -5,6 +5,7 @@ import BigNumber from 'bignumber.js';
 
 import { Alert, Anchor, IconBase, Money } from 'app/atoms';
 import { DescriptionWithHeader } from 'app/atoms/Alert';
+import { PageLoader } from 'app/atoms/Loader';
 import { StyledButton } from 'app/atoms/StyledButton';
 import { Tooltip } from 'app/atoms/Tooltip';
 import {
@@ -31,7 +32,9 @@ import { getTezosToolkitWithSigner, useOnTezosBlock, useTezosNetworkTiming } fro
 import { TezosNetworkEssentials } from 'temple/networks';
 
 import unstakePendingAnimation from './animations/unstake-pending-animation.json';
+import { LoadError } from './components/load-error';
 import { estimateStaking, isStakingNotAcceptedError } from './estimate-staking';
+import { EarnTezSelectors } from './selectors';
 import { useBlockExplorerUrl } from './utils';
 
 interface Props {
@@ -60,8 +63,18 @@ export const TezosStakingList = memo<Props>(
     const { data: baker } = useKnownBaker(bakerPkh, network.chainId, true);
     const gasTokenMetadata = useTezosGasMetadata(chainId);
     const { symbol } = gasTokenMetadata;
-    const { data: stakedData, mutate: updateStakedAmount } = useStakedAmount(network, accountPkh, true);
-    const { data: requests, mutate: updateUnstakeRequests } = useUnstakeRequests(network, accountPkh, true);
+    const {
+      data: stakedData,
+      error: stakedError,
+      isValidating: stakedIsLoading,
+      mutate: updateStakedAmount
+    } = useStakedAmount(network, accountPkh);
+    const {
+      data: requests,
+      error: requestsError,
+      isValidating: requestsAreLoading,
+      mutate: updateUnstakeRequests
+    } = useUnstakeRequests(network, accountPkh);
     const { data: cyclesInfo } = useStakingCyclesInfo(network);
     const { blockDurationMs } = useTezosNetworkTiming(network);
     const blockLevelInfo = useBlockLevelInfo(network);
@@ -92,10 +105,23 @@ export const TezosStakingList = memo<Props>(
     const feePercentage = useMemo(() => toPercentage(baker?.staking.fee, '---'), [baker]);
     const estimatedApy = useMemo(() => toPercentage(baker?.staking.estimatedApy, '---'), [baker]);
 
-    useOnTezosBlock(network, () => {
+    const updateStakingData = () => {
       updateStakedAmount();
       updateUnstakeRequests();
-    });
+    };
+    useOnTezosBlock(network, updateStakingData);
+
+    if (stakedData === undefined || requests === undefined) {
+      return stakedError || requestsError ? (
+        <LoadError
+          retrying={stakedIsLoading || requestsAreLoading}
+          onRetry={updateStakingData}
+          testID={EarnTezSelectors.retryLoadingStakingButton}
+        />
+      ) : (
+        <PageLoader stretch />
+      );
+    }
 
     return (
       <div className="flex flex-col">
