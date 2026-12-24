@@ -6,7 +6,7 @@ import { IS_SIDE_PANEL_AVAILABLE } from 'lib/env';
 import { TempleDAppPayload, TempleMessageType, TempleRequest } from 'lib/temple/types';
 
 import { intercom } from './defaults';
-import { dAppPendingConfirmationIdUpdated, sidebarClosed, store } from './store';
+import { dAppPendingConfirmationIdUpdated, locked, sidebarClosed, store } from './store';
 
 const detachedConfirmationIds = new Set<string>();
 
@@ -70,6 +70,7 @@ export async function requestConfirm<T extends TempleDAppPayload>({
         clearTimeout(successCloseTimeout);
       }
       stopTimeout();
+      lockSubscription.unsubscribe();
       stopRequestListening();
       stopViewClosedListening?.();
 
@@ -82,6 +83,7 @@ export async function requestConfirm<T extends TempleDAppPayload>({
     close();
   };
 
+  let formWasShown = false;
   let answerIsProcessing = false;
   let shouldDeclineIfAnswerFails = false;
 
@@ -103,7 +105,8 @@ export async function requestConfirm<T extends TempleDAppPayload>({
   };
 
   const declineUnlessAnswering = () => {
-    if (answerIsProcessing) shouldDeclineIfAnswerFails = true;
+    if (successCloseTimeout) close();
+    else if (answerIsProcessing) shouldDeclineIfAnswerFails = true;
     else declineAndClose();
   };
 
@@ -120,6 +123,8 @@ export async function requestConfirm<T extends TempleDAppPayload>({
     if (!isTemplePage(port)) return;
 
     if (req?.type === TempleMessageType.DAppGetPayloadRequest && req.id === id) {
+      formWasShown = true;
+
       return {
         type: TempleMessageType.DAppGetPayloadResponse,
         payload: await transformPayload(payload)
@@ -194,6 +199,11 @@ export async function requestConfirm<T extends TempleDAppPayload>({
   // Decline after timeout
   const t = setTimeout(declineUnlessAnswering, AUTODECLINE_AFTER);
   const stopTimeout = () => clearTimeout(t);
+
+  const lockSubscription = locked.watch(() => {
+    if (formWasShown) declineUnlessAnswering();
+    else dAppPendingConfirmationIdUpdated(id);
+  });
 }
 
 async function createConfirmationWindow(confirmationId: string) {

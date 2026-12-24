@@ -6,6 +6,7 @@ import { TempleChainKind } from 'temple/types';
 
 import { intercom } from './defaults';
 import { requestConfirm } from './request-confirm';
+import { locked, store } from './store';
 
 const EXTENSION_URL = 'chrome-extension://mocked_id/';
 const CONFIRMATION_ID = 'confirmation-1';
@@ -138,6 +139,21 @@ describe('requestConfirm', () => {
     expect(onDecline).toHaveBeenCalledTimes(1);
   });
 
+  it('releases the request at once when its window is closed after a successful answer', async () => {
+    const onDecline = jest.fn();
+    const handleIntercomRequest = jest.fn().mockResolvedValue({ ...answerResponse, keepConfirmationWindowOpen: true });
+    const addWindowRemovedListener = jest.spyOn(browser.windows.onRemoved, 'addListener').mockClear();
+    const send = await setup(handleIntercomRequest, onDecline);
+    const [[closeWindow]] = addWindowRemovedListener.mock.calls;
+
+    await expect(send(answerRequest, popupPort)).resolves.toEqual(answerResponse);
+    expect(store.getState().dAppPendingConfirmationId).toBe(CONFIRMATION_ID);
+    closeWindow(1);
+
+    expect(store.getState().dAppPendingConfirmationId).toBeNull();
+    expect(onDecline).not.toHaveBeenCalled();
+  });
+
   it('does not decline the request when the two minutes run out while the answer is being processed', async () => {
     const onDecline = jest.fn();
     const handleIntercomRequest = jest.fn(
@@ -168,5 +184,25 @@ describe('requestConfirm', () => {
 
     await expect(answer).rejects.toThrow('Node is down');
     expect(onDecline).toHaveBeenCalledTimes(1);
+  });
+
+  it('declines the request when the wallet locks after a Temple window has shown it', async () => {
+    const onDecline = jest.fn();
+    const send = await setup(jest.fn(), onDecline);
+
+    await send(loadRequest, popupPort);
+    locked();
+
+    expect(onDecline).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a request that no Temple window has shown yet when the wallet locks', async () => {
+    const onDecline = jest.fn();
+    await setup(jest.fn(), onDecline);
+
+    locked();
+
+    expect(onDecline).not.toHaveBeenCalled();
+    expect(store.getState().dAppPendingConfirmationId).toBe(CONFIRMATION_ID);
   });
 });
