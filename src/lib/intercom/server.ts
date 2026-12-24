@@ -56,6 +56,7 @@ export class IntercomServer {
         try {
           for (const handler of this.reqHandlers) {
             const data = await handler(msg.data, port);
+            // undefined: this handler did not take the request. null: handled, no reply payload.
             if (data !== undefined) {
               this.send(port, {
                 type: MessageType.Res,

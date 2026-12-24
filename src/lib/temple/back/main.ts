@@ -127,7 +127,7 @@ const processRequestWithErrorsLogged = (...args: Parameters<typeof processReques
 
 const allowedSilentSignPayloadRegexes = [/^(Tezos Signed Message: ?)?MtPelerin-\d{4}$/];
 
-const processRequest = async (req: TempleRequest, port: Runtime.Port): Promise<TempleResponse | void> => {
+const processRequest = async (req: TempleRequest, port: Runtime.Port): Promise<TempleResponse | null | void> => {
   switch (req.type) {
     case TempleMessageType.SendTrackEventRequest:
       await Analytics.trackEvent(req);
@@ -391,7 +391,7 @@ const processRequest = async (req: TempleRequest, port: Runtime.Port): Promise<T
           payload
         } = await Actions.getBeaconMessage(senderOrigin, req.payload, req.encrypted);
         if (payload || !res || res.type === MessageType.HandshakeRequest || res.type === MessageType.Disconnect) {
-          return;
+          return null;
         }
 
         const response: {
@@ -416,7 +416,7 @@ const processRequest = async (req: TempleRequest, port: Runtime.Port): Promise<T
           encrypted: true
         };
       }
-      break;
+      return null;
     }
 
     case TempleMessageType.PageRequest: {
@@ -446,7 +446,7 @@ const processRequest = async (req: TempleRequest, port: Runtime.Port): Promise<T
       }
 
       if (!dAppEnabled) {
-        return;
+        return null;
       }
 
       if (req.chainType === TempleChainKind.EVM) {

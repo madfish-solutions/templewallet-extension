@@ -39,6 +39,43 @@ const DAPP_SUCCESS_CLOSE_DELAY_MS = DAPP_SUCCESS_SETTLE_DELAY_MS + DAPP_SUCCESS_
 const isObjectResult = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
+/**
+ * INTERCOM reconnects replace the Port object, but the confirmation document stays the same.
+ * Prefer documentId, then the full sender URL (includes the confirmation id hash).
+ */
+export function getConfirmationClientKey(port: Runtime.Port): string | undefined {
+  const sender = port.sender;
+  if (sender?.id !== browser.runtime.id) {
+    return undefined;
+  }
+
+  if (sender.documentId) {
+    return `document:${sender.documentId}`;
+  }
+
+  if (sender.url) {
+    return `url:${sender.url}`;
+  }
+
+  return undefined;
+}
+
+export function isSameConfirmationClient(
+  knownPort: Runtime.Port | undefined,
+  knownClientKey: string | undefined,
+  port: Runtime.Port
+): boolean {
+  if (knownPort === port) {
+    return true;
+  }
+
+  if (!knownClientKey) {
+    return false;
+  }
+
+  return getConfirmationClientKey(port) === knownClientKey;
+}
+
 export async function requestConfirm<T extends TempleDAppPayload>({
   id,
   payload,
@@ -78,16 +115,27 @@ export async function requestConfirm<T extends TempleDAppPayload>({
   };
 
   let knownPort: Runtime.Port | undefined;
+  let knownClientKey: string | undefined;
   const stopRequestListening = intercom.onRequest(async (req: TempleRequest, port) => {
     if (req?.type === TempleMessageType.DAppGetPayloadRequest && req.id === id) {
       knownPort = port;
+      knownClientKey = getConfirmationClientKey(port);
 
       return {
         type: TempleMessageType.DAppGetPayloadResponse,
         payload: await transformPayload(payload)
       };
     } else {
-      if (knownPort !== port) return;
+      Promise.resolve({
+        title: 'toofta 1',
+        knownPortName: knownPort?.name,
+        knownPortSender: knownPort?.sender,
+        portName: port.name,
+        portSender: port.sender
+      }).then(console.log);
+      if (!isSameConfirmationClient(knownPort, knownClientKey, port)) return;
+
+      knownPort = port;
 
       const result = await handleIntercomRequest(req, onDecline);
       if (result) {
