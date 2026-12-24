@@ -38,6 +38,7 @@ import {
 import { PromisesQueue, PromisesQueueCounters, delay } from 'lib/utils';
 import { getOutOfTabWindowFromPortName } from 'lib/utils/out-of-tab-window';
 import { EVMErrorCodes, evmRpcMethodsNames, GET_DEFAULT_WEB3_PARAMS_METHOD_NAME } from 'temple/evm/constants';
+import { migrateDeprecatedEvmRpcUrls } from 'temple/evm/evm-chains-rpc-urls';
 import { ErrorWithCode } from 'temple/evm/types';
 import { parseTransactionRequest } from 'temple/evm/utils';
 import { EvmChain } from 'temple/front';
@@ -277,6 +278,7 @@ export function unlock(password: string) {
       const vault = await Vault.setup(password, BACKGROUND_IS_WORKER);
       const accounts = await vault.fetchAccounts();
       const settings = await vault.fetchSettings();
+      await migrateDeprecatedEvmRpcUrls(settings.customEvmNetworks).catch(e => console.error(e));
       unlocked({ vault, accounts, settings });
     })
   );
@@ -288,6 +290,7 @@ export async function unlockFromSession() {
     if (vault == null) return;
     const accounts = await vault.fetchAccounts();
     const settings = await vault.fetchSettings();
+    await migrateDeprecatedEvmRpcUrls(settings.customEvmNetworks).catch(e => console.error(e));
     unlocked({ vault, accounts, settings });
   });
 }
