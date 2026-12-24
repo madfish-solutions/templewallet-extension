@@ -1,119 +1,76 @@
-// (!) Contains side-effects.
+import { useEffect } from 'react';
 
-import browser from 'webextension-polyfill';
+import { noop, throttle } from 'lodash';
 
 import { NEVER_AUTOLOCK_VALUE, SHOULD_BACKUP_MNEMONIC_STORAGE_KEY } from 'lib/constants';
-import { getLockUpTimeout } from 'lib/lock-up';
+import { getLockUpTimeout, useLockUpTimeout } from 'lib/lock-up';
 import { fetchFromStorage } from 'lib/storage';
 import { TempleMessageType } from 'lib/temple/types';
-import { makeIntercomRequest } from 'temple/front/intercom-client';
+import { assertResponse, makeIntercomRequest } from 'temple/front/intercom-client';
 
-export const CLOSURE_STORAGE_KEY = 'last-page-closure-timestamp';
+const LAST_ACTIVITY_STORAGE_KEY = 'last-activity-timestamp';
 
-const isSinglePageOpened = () => getOpenedTemplePagesN() === 1;
+const ACTIVITY_EVENTS = [
+  'mousemove',
+  'mousedown',
+  'keydown',
+  'touchstart',
+  'wheel',
+  'focus',
+  'blur',
+  'visibilitychange'
+];
+
+export const recordActivity = (): void => localStorage.setItem(LAST_ACTIVITY_STORAGE_KEY, Date.now().toString());
+
+const getTimeBeforeLock = (autoLockTime: number): number => {
+  const now = Date.now();
+  const lastActivityTimestamp = Number(localStorage.getItem(LAST_ACTIVITY_STORAGE_KEY)) || now;
+
+  return lastActivityTimestamp + autoLockTime - now;
+};
+
+export async function requestLock(): Promise<void> {
+  const res = await makeIntercomRequest({ type: TempleMessageType.LockRequest });
+  assertResponse(res.type === TempleMessageType.LockResponse);
+}
 
 export async function getShouldBeLockedOnStartup(didMount: boolean) {
   if (!didMount && (await fetchFromStorage<boolean>(SHOULD_BACKUP_MNEMONIC_STORAGE_KEY).catch(() => false))) {
     return true;
   }
 
-  if (!isSinglePageOpened()) {
-    return false;
-  }
-
-  const closureTimestamp = Number(localStorage.getItem(CLOSURE_STORAGE_KEY));
-  const autoLockTime = await getLockUpTimeout();
-
-  return Boolean(closureTimestamp && Date.now() - closureTimestamp >= autoLockTime);
+  return getTimeBeforeLock(await getLockUpTimeout()) <= 0;
 }
 
-let lockTimeout: ReturnType<typeof setTimeout> | undefined;
-let inactivityTimeout: ReturnType<typeof setTimeout> | undefined;
+export const useAutoLock = (unlocked: boolean): void => {
+  const [autoLockTime] = useLockUpTimeout();
 
-const scheduleLock = async () => {
-  if (!isSinglePageOpened()) return;
-  const autoLockTime = await getLockUpTimeout();
+  useEffect(() => {
+    if (!unlocked) return noop;
 
-  if (autoLockTime === NEVER_AUTOLOCK_VALUE) return;
-  if (lockTimeout) clearTimeout(lockTimeout);
+    let lockTimeout: ReturnType<typeof setTimeout> | undefined;
 
-  lockTimeout = setTimeout(() => void makeIntercomRequest({ type: TempleMessageType.LockRequest }), autoLockTime);
+    const lockWhenTimeIsOver = () => {
+      const timeBeforeLock = getTimeBeforeLock(autoLockTime);
+
+      if (timeBeforeLock <= 0) void requestLock();
+      else if (autoLockTime !== NEVER_AUTOLOCK_VALUE) lockTimeout = setTimeout(lockWhenTimeIsOver, timeBeforeLock);
+    };
+
+    const onActivity = throttle(() => {
+      if (getTimeBeforeLock(autoLockTime) <= 0) void requestLock();
+      else recordActivity();
+    }, 1000);
+
+    if (getTimeBeforeLock(autoLockTime) > 0) recordActivity();
+    lockWhenTimeIsOver();
+    ACTIVITY_EVENTS.forEach(eventName => window.addEventListener(eventName, onActivity, true));
+
+    return () => {
+      ACTIVITY_EVENTS.forEach(eventName => window.removeEventListener(eventName, onActivity, true));
+      onActivity.cancel();
+      clearTimeout(lockTimeout);
+    };
+  }, [autoLockTime, unlocked]);
 };
-
-const cancelScheduledLock = () => {
-  if (lockTimeout) {
-    clearTimeout(lockTimeout);
-    lockTimeout = undefined;
-  }
-};
-
-const scheduleInactivityLock = async () => {
-  if (!isSinglePageOpened()) return;
-
-  const autoLockTime = await getLockUpTimeout();
-  if (autoLockTime === NEVER_AUTOLOCK_VALUE) return;
-
-  if (inactivityTimeout) clearTimeout(inactivityTimeout);
-  inactivityTimeout = setTimeout(() => void makeIntercomRequest({ type: TempleMessageType.LockRequest }), autoLockTime);
-};
-
-const cancelInactivityLock = () => {
-  if (inactivityTimeout) {
-    clearTimeout(inactivityTimeout);
-    inactivityTimeout = undefined;
-  }
-};
-
-document.addEventListener(
-  'visibilitychange',
-  async () => {
-    if (document.visibilityState === 'hidden') {
-      cancelInactivityLock();
-      localStorage.setItem(CLOSURE_STORAGE_KEY, Date.now().toString());
-      await scheduleLock();
-    } else if (document.visibilityState === 'visible') {
-      cancelScheduledLock();
-      localStorage.removeItem(CLOSURE_STORAGE_KEY);
-      await scheduleInactivityLock();
-    }
-  },
-  true
-);
-
-window.addEventListener(
-  'blur',
-  async () => {
-    cancelInactivityLock();
-    localStorage.setItem(CLOSURE_STORAGE_KEY, Date.now().toString());
-    await scheduleLock();
-  },
-  true
-);
-
-window.addEventListener(
-  'focus',
-  () => {
-    cancelScheduledLock();
-    cancelInactivityLock();
-    localStorage.removeItem(CLOSURE_STORAGE_KEY);
-    void scheduleInactivityLock();
-  },
-  true
-);
-
-const onUserActivity = () => {
-  localStorage.removeItem(CLOSURE_STORAGE_KEY);
-  cancelScheduledLock();
-  cancelInactivityLock();
-  void scheduleInactivityLock();
-};
-
-['mousemove', 'mousedown', 'keydown', 'touchstart', 'wheel'].forEach(eventName => {
-  window.addEventListener(eventName, onUserActivity, true);
-});
-
-function getOpenedTemplePagesN() {
-  const windowsN = browser.extension.getViews().length;
-  const bgWindow: Window | null = browser.extension.getBackgroundPage();
-  return bgWindow ? windowsN - 1 : windowsN;
-}
