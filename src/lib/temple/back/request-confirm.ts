@@ -1,7 +1,7 @@
 import { identity } from 'lodash';
 import browser, { Runtime } from 'webextension-polyfill';
 
-import { DAPP_SUCCESS_SETTLE_DELAY_MS } from 'lib/constants';
+import { CONFIRMATION_IN_PROGRESS_ERROR_MESSAGE, DAPP_SUCCESS_SETTLE_DELAY_MS } from 'lib/constants';
 import { IS_SIDE_PANEL_AVAILABLE } from 'lib/env';
 import { TempleDAppPayload, TempleMessageType, TempleRequest } from 'lib/temple/types';
 
@@ -39,42 +39,10 @@ const DAPP_SUCCESS_CLOSE_DELAY_MS = DAPP_SUCCESS_SETTLE_DELAY_MS + DAPP_SUCCESS_
 const isObjectResult = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-/**
- * INTERCOM reconnects replace the Port object, but the confirmation document stays the same.
- * Prefer documentId, then the full sender URL (includes the confirmation id hash).
- */
-export function getConfirmationClientKey(port: Runtime.Port): string | undefined {
-  const sender = port.sender;
-  if (sender?.id !== browser.runtime.id) {
-    return undefined;
-  }
+const isTemplePage = (port: Runtime.Port): boolean => Boolean(port.sender?.url?.startsWith(browser.runtime.getURL('')));
 
-  if (sender.documentId) {
-    return `document:${sender.documentId}`;
-  }
-
-  if (sender.url) {
-    return `url:${sender.url}`;
-  }
-
-  return undefined;
-}
-
-export function isSameConfirmationClient(
-  knownPort: Runtime.Port | undefined,
-  knownClientKey: string | undefined,
-  port: Runtime.Port
-): boolean {
-  if (knownPort === port) {
-    return true;
-  }
-
-  if (!knownClientKey) {
-    return false;
-  }
-
-  return getConfirmationClientKey(port) === knownClientKey;
-}
+const isConfirmationAnswer = (req: TempleRequest, id: string): boolean =>
+  'confirmed' in req && 'id' in req && req.id === id;
 
 export async function requestConfirm<T extends TempleDAppPayload>({
   id,
@@ -114,30 +82,52 @@ export async function requestConfirm<T extends TempleDAppPayload>({
     close();
   };
 
-  let knownPort: Runtime.Port | undefined;
-  let knownClientKey: string | undefined;
-  const stopRequestListening = intercom.onRequest(async (req: TempleRequest, port) => {
-    if (req?.type === TempleMessageType.DAppGetPayloadRequest && req.id === id) {
-      knownPort = port;
-      knownClientKey = getConfirmationClientKey(port);
+  let answerIsProcessing = false;
+  let shouldDeclineIfAnswerFails = false;
 
+  const processAnswer = async (req: TempleRequest) => {
+    if (answerIsProcessing) throw new Error(CONFIRMATION_IN_PROGRESS_ERROR_MESSAGE);
+    answerIsProcessing = true;
+
+    try {
+      const result = await handleIntercomRequest(req, onDecline);
+      answerIsProcessing = Boolean(result);
+
+      return result;
+    } catch (error) {
+      answerIsProcessing = false;
+      throw error;
+    } finally {
+      if (!answerIsProcessing && shouldDeclineIfAnswerFails) declineAndClose();
+    }
+  };
+
+  const declineUnlessAnswering = () => {
+    if (answerIsProcessing) shouldDeclineIfAnswerFails = true;
+    else declineAndClose();
+  };
+
+  const handleViewClosed = () => {
+    if (isConfirmationWindowDetached(id)) {
+      clearConfirmationWindowDetached(id);
+      return;
+    }
+
+    declineUnlessAnswering();
+  };
+
+  const stopRequestListening = intercom.onRequest(async (req: TempleRequest, port) => {
+    if (!isTemplePage(port)) return;
+
+    if (req?.type === TempleMessageType.DAppGetPayloadRequest && req.id === id) {
       return {
         type: TempleMessageType.DAppGetPayloadResponse,
         payload: await transformPayload(payload)
       };
     } else {
-      Promise.resolve({
-        title: 'toofta 1',
-        knownPortName: knownPort?.name,
-        knownPortSender: knownPort?.sender,
-        portName: port.name,
-        portSender: port.sender
-      }).then(console.log);
-      if (!isSameConfirmationClient(knownPort, knownClientKey, port)) return;
+      if (!isConfirmationAnswer(req, id)) return;
 
-      knownPort = port;
-
-      const result = await handleIntercomRequest(req, onDecline);
+      const result = await processAnswer(req);
       if (result) {
         const shouldKeepConfirmationWindowOpen = isObjectResult(result) && result.keepConfirmationWindowOpen === true;
 
@@ -174,14 +164,7 @@ export async function requestConfirm<T extends TempleDAppPayload>({
     await chrome.sidePanel.setOptions({ path: browser.runtime.getURL(`sidebar.html#/?id=${id}`) });
 
     const sub = store.watch(sidebarClosed, (_, closedSidebarWindowId) => {
-      if (closedSidebarWindowId === (targetWindowId ?? null)) {
-        if (isConfirmationWindowDetached(id)) {
-          clearConfirmationWindowDetached(id);
-          return;
-        }
-
-        declineAndClose();
-      }
+      if (closedSidebarWindowId === (targetWindowId ?? null)) handleViewClosed();
     });
     stopViewClosedListening = () => sub.unsubscribe();
     /**
@@ -202,21 +185,14 @@ export async function requestConfirm<T extends TempleDAppPayload>({
     };
 
     const handleWinRemoved = (winId: number) => {
-      if (winId === confirmWin?.id) {
-        if (isConfirmationWindowDetached(id)) {
-          clearConfirmationWindowDetached(id);
-          return;
-        }
-
-        declineAndClose();
-      }
+      if (winId === confirmWin?.id) handleViewClosed();
     };
     browser.windows.onRemoved.addListener(handleWinRemoved);
     stopViewClosedListening = () => browser.windows.onRemoved.removeListener(handleWinRemoved);
   }
 
   // Decline after timeout
-  const t = setTimeout(declineAndClose, AUTODECLINE_AFTER);
+  const t = setTimeout(declineUnlessAnswering, AUTODECLINE_AFTER);
   const stopTimeout = () => clearTimeout(t);
 }
 

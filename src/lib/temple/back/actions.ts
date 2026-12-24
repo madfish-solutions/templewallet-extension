@@ -124,6 +124,33 @@ dAppQueue.on(PromisesQueue.COUNTERS_CHANGE_EVENT_NAME, (counters: PromisesQueueC
   dAppQueueCountersUpdated(counters);
 });
 
+browser.runtime.onConnect.addListener(port => {
+  const window = getOutOfTabWindowFromPortName(port.name);
+
+  if (!window) {
+    return;
+  }
+
+  const { windowId, type } = window;
+  if (type === 'sidebar') {
+    sidebarOpened(windowId);
+  } else {
+    popupOpened(windowId);
+  }
+
+  const portPingListener = (message: unknown) => void (message === 'ping' && port.postMessage('pong'));
+  port.onMessage.addListener(portPingListener);
+
+  port.onDisconnect.addListener(() => {
+    if (type === 'sidebar') {
+      sidebarClosed(windowId);
+    } else {
+      popupClosed(windowId);
+    }
+    port.onMessage.removeListener(portPingListener);
+  });
+});
+
 const pendingPreEnqueueTezosKeys = new Set<string>();
 
 const castWindowId = (windowId: number | nullish) =>
@@ -148,33 +175,6 @@ export async function init() {
   }
 
   try {
-    browser.runtime.onConnect.addListener(port => {
-      const window = getOutOfTabWindowFromPortName(port.name);
-
-      if (!window) {
-        return;
-      }
-
-      const { windowId, type } = window;
-      if (type === 'sidebar') {
-        sidebarOpened(windowId);
-      } else {
-        popupOpened(windowId);
-      }
-
-      const portPingListener = (message: unknown) => void (message === 'ping' && port.postMessage('pong'));
-      port.onMessage.addListener(portPingListener);
-
-      port.onDisconnect.addListener(() => {
-        if (type === 'sidebar') {
-          sidebarClosed(windowId);
-        } else {
-          popupClosed(windowId);
-        }
-        port.onMessage.removeListener(portPingListener);
-      });
-    });
-
     const onActiveTabChanged = (windowId?: number | null, tabId?: number | null) => {
       focusLocationChanged({
         windowId: castWindowId(windowId),

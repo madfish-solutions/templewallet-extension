@@ -74,20 +74,20 @@ export const store = createStore<StoreState>({
     inited: true,
     status: vaultExist ? TempleStatus.Locked : TempleStatus.Idle
   }))
-  .on(locked, ({ focusLocation, windowsWithPopups, windowsWithSidebars, tabsOrigins }) => ({
+  .on(locked, ({ dAppPendingConfirmationId, focusLocation, windowsWithPopups, windowsWithSidebars, tabsOrigins }) => ({
     // Attention!
     // Security stuff!
     // Don't merge new state to existing!
     // Build a new state from scratch
     // Reset all properties!
-    // Exceptions: focusLocation, windowsWithPopups, tabsOrigins, windowsWithSidebars
+    // Exceptions: dAppPendingConfirmationId, focusLocation, windowsWithPopups, tabsOrigins, windowsWithSidebars
     inited: true,
     vault: null,
     status: TempleStatus.Locked,
     accounts: [],
     settings: null,
     dAppQueueCounters: DEFAULT_PROMISES_QUEUE_COUNTERS,
-    dAppPendingConfirmationId: null,
+    dAppPendingConfirmationId,
     focusLocation,
     windowsWithPopups,
     windowsWithSidebars,

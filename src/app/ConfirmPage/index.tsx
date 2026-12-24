@@ -11,7 +11,6 @@ import { t } from 'lib/i18n';
 import { useRetryableSWR } from 'lib/swr';
 import { useTempleClient } from 'lib/temple/front/client';
 import { TempleDAppPayload } from 'lib/temple/types';
-import { useWillUnmount } from 'lib/ui/hooks/useWillUnmount';
 import { TempleChainKind } from 'temple/types';
 
 import { AddAssetProvider } from './add-asset/context';
@@ -42,15 +41,13 @@ export default ConfirmPage;
 const ConfirmDAppForm = () => {
   const { getDAppPayload } = useTempleClient();
 
-  const [confirmationId, setConfirmationId] = useLocationSearchParamValue('id');
+  const [confirmationId] = useLocationSearchParamValue('id');
 
   useEffect(() => {
     if (!confirmationId) {
       window.location.replace('fullpage.html#/');
     }
   }, [confirmationId]);
-
-  useWillUnmount(() => void setConfirmationId(null));
 
   const fetchDAppPayload = (id: string | null) => getDAppPayload(id!);
 

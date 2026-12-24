@@ -19,6 +19,7 @@ import { DAPP_SUCCESS_SETTLE_DELAY_MS } from 'lib/constants';
 import { EvmOperationKind, getOperationKind } from 'lib/evm/on-chain/transactions';
 import { parseEvmTxRequest } from 'lib/evm/on-chain/utils/parse-evm-tx-request';
 import { T, t } from 'lib/i18n';
+import { getConfirmationErrorMessage, isConfirmationExpiredError } from 'lib/temple/error-messages/confirmation';
 import { useTempleClient } from 'lib/temple/front';
 import { StoredAccount, TempleAccountType, TempleDAppPayload, TempleMessageType } from 'lib/temple/types';
 import { LedgerOperationState, runConnectedLedgerOperationFlow } from 'lib/ui';
@@ -235,6 +236,11 @@ export const ConfirmDAppForm = memo<ConfirmDAppFormProps>(
         } catch (err: any) {
           console.error(err);
 
+          if (!confirmed && confirmWindow && isConfirmationExpiredError(err)) {
+            window.close();
+            return;
+          }
+
           // Human delay.
           await delay();
           setError(err);
@@ -405,7 +411,8 @@ export const ConfirmDAppForm = memo<ConfirmDAppFormProps>(
               onClose={handleErrorAlertClose}
               type="error"
               title="Error"
-              description={error?.message ?? t('smthWentWrong')}
+              description={getConfirmationErrorMessage(error) ?? error?.message ?? t('smthWentWrong')}
+              className="mb-4"
               autoFocus
             />
           )}
@@ -449,7 +456,7 @@ export const ConfirmDAppForm = memo<ConfirmDAppFormProps>(
               type={isOperationsConfirm ? 'submit' : 'button'}
               onClick={isOperationsConfirm ? undefined : handleConfirmClick}
               form={isOperationsConfirm ? CONFIRM_OPERATIONS_FORM_ID : undefined}
-              disabled={confirmDisabled}
+              disabled={confirmDisabled || isConfirmationExpiredError(error)}
             >
               {confirmButtonName}
             </StyledButton>

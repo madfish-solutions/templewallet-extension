@@ -1,5 +1,7 @@
 const DEFAULT_ERROR_MESSAGE = 'Unexpected error occured';
 
+export const UNHANDLED_REQUEST_ERROR_MESSAGE = 'Request was not handled';
+
 export function serealizeError(err: any) {
   const message = err?.message || DEFAULT_ERROR_MESSAGE;
   return Array.isArray(err?.errors) && err.errors.length > 0 ? [message, err.errors] : message;

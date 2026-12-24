@@ -446,7 +446,9 @@ const processRequest = async (req: TempleRequest, port: Runtime.Port): Promise<T
       }
 
       if (!dAppEnabled) {
-        return null;
+        if ('beacon' in req && req.beacon) return null;
+
+        throw new Error('DApp interaction is disabled');
       }
 
       if (req.chainType === TempleChainKind.EVM) {

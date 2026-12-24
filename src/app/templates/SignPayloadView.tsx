@@ -9,6 +9,7 @@ import { ReactComponent as CopyIcon } from 'app/icons/base/copy.svg';
 import { AccountsModal } from 'app/templates/AccountsModal';
 import { toastSuccess } from 'app/toaster';
 import { T, t } from 'lib/i18n';
+import { getConfirmationErrorMessage } from 'lib/temple/error-messages/confirmation';
 import { TempleEvmDAppSignPayload, TempleTezosDAppSignPayload } from 'lib/temple/types';
 import { useBooleanState } from 'lib/ui/hooks';
 import useCopyToClipboard from 'lib/ui/useCopyToClipboard';
@@ -95,7 +96,14 @@ export const SignPayloadView = memo<SignPayloadViewProps>(({ payload, error }) =
         onClick={openAccountsModal}
       />
 
-      {error && <Alert type="error" description={error?.message ?? t('smthWentWrong')} className="mt-6" autoFocus />}
+      {error && (
+        <Alert
+          type="error"
+          description={getConfirmationErrorMessage(error) ?? error?.message ?? t('smthWentWrong')}
+          className="mt-6"
+          autoFocus
+        />
+      )}
 
       <div
         className={clsx('rounded-lg p-4 bg-white border-0.5 border-lines flex flex-col gap-2', error ? 'mt-4' : 'mt-6')}

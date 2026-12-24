@@ -1,60 +1,172 @@
 import browser, { Runtime } from 'webextension-polyfill';
 
-import { getConfirmationClientKey, isSameConfirmationClient } from './request-confirm';
+import { CONFIRMATION_IN_PROGRESS_ERROR_MESSAGE } from 'lib/constants';
+import { TempleDAppPayload, TempleMessageType, TempleRequest } from 'lib/temple/types';
+import { TempleChainKind } from 'temple/types';
 
-const makePort = (sender?: Partial<Runtime.MessageSender>): Runtime.Port => ({ sender }) as Runtime.Port;
+import { intercom } from './defaults';
+import { requestConfirm } from './request-confirm';
 
-const extensionSender = (overrides: Partial<Runtime.MessageSender> = {}): Partial<Runtime.MessageSender> => ({
-  id: browser.runtime.id,
-  url: 'chrome-extension://mocked_id/confirm.html#?id=confirm-1',
-  ...overrides
-});
+const EXTENSION_URL = 'chrome-extension://mocked_id/';
+const CONFIRMATION_ID = 'confirmation-1';
 
-describe('confirmation client identity', () => {
-  it('prefers documentId over sender URL', () => {
-    const port = makePort(extensionSender({ documentId: 'doc-1' }));
+const makePort = (url: string) => ({ sender: { id: browser.runtime.id, url } }) as Runtime.Port;
 
-    expect(getConfirmationClientKey(port)).toBe('document:doc-1');
-  });
+const popupPort = makePort(`${EXTENSION_URL}confirm.html#?id=${CONFIRMATION_ID}`);
+const sidebarPort = makePort(`${EXTENSION_URL}sidebar.html`);
+const dAppPort = makePort('https://dapp.example/');
 
-  it('falls back to the full sender URL when documentId is missing', () => {
-    const port = makePort(extensionSender());
+const payload: TempleDAppPayload = {
+  type: 'connect',
+  chainType: TempleChainKind.Tezos,
+  origin: 'https://dapp.example',
+  network: { chainId: 'NetXdQprcVkpaWU', rpcBaseURL: 'https://rpc.example' },
+  appMeta: { name: 'Test dApp' }
+};
 
-    expect(getConfirmationClientKey(port)).toBe('url:chrome-extension://mocked_id/confirm.html#?id=confirm-1');
-  });
+const loadRequest: TempleRequest = { type: TempleMessageType.DAppGetPayloadRequest, id: CONFIRMATION_ID };
+const answerRequest: TempleRequest = {
+  type: TempleMessageType.DAppSignConfirmationRequest,
+  id: CONFIRMATION_ID,
+  confirmed: true
+};
+const answerResponse = { type: TempleMessageType.DAppSignConfirmationResponse };
 
-  it('ignores ports that are not from this extension', () => {
-    const port = makePort({
-      id: 'another-extension',
-      documentId: 'doc-1',
-      url: 'chrome-extension://mocked_id/confirm.html#?id=confirm-1'
+const setup = async (handleIntercomRequest: jest.Mock, onDecline = jest.fn()) => {
+  const onRequest = jest.spyOn(intercom, 'onRequest').mockReturnValue(() => undefined);
+  await requestConfirm({ id: CONFIRMATION_ID, payload, onDecline, handleIntercomRequest });
+
+  return onRequest.mock.calls[0][0];
+};
+
+describe('requestConfirm', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(browser.runtime, 'getURL').mockImplementation(path => `${EXTENSION_URL}${path}`);
+    Object.assign(chrome.runtime, { getPlatformInfo: (callback: SyncFn<object>) => callback({ os: 'mac' }) });
+    Object.assign(chrome, {
+      windows: {
+        getLastFocused: (callback: SyncFn<object>) => callback({}),
+        create: (_options: object, callback: SyncFn<object>) => callback({ id: 1 }),
+        get: (id: number, callback: SyncFn<object>) => callback({ id }),
+        remove: (_id: number, callback: EmptyFn) => callback(),
+        onRemoved: { addListener: jest.fn(), removeListener: jest.fn() }
+      }
     });
-
-    expect(getConfirmationClientKey(port)).toBeUndefined();
   });
 
-  it('treats a reconnected port from the same confirmation document as the same client', () => {
-    const originalPort = makePort(extensionSender({ documentId: 'doc-1' }));
-    const reconnectedPort = makePort(extensionSender({ documentId: 'doc-1' }));
-
-    expect(isSameConfirmationClient(originalPort, getConfirmationClientKey(originalPort), reconnectedPort)).toBe(true);
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
   });
 
-  it('rejects a different extension page even when the confirmation id is known', () => {
-    const confirmPort = makePort(extensionSender({ documentId: 'doc-1' }));
-    const popupPort = makePort(
-      extensionSender({
-        documentId: 'doc-popup',
-        url: 'chrome-extension://mocked_id/popup.html'
-      })
+  it('accepts the answer from any Temple window, not only from the last one that loaded the request', async () => {
+    const handleIntercomRequest = jest.fn().mockResolvedValue(answerResponse);
+    const send = await setup(handleIntercomRequest);
+
+    await send(loadRequest, popupPort);
+    await send(loadRequest, sidebarPort);
+
+    await expect(send(answerRequest, popupPort)).resolves.toEqual(answerResponse);
+  });
+
+  it('neither shows the request to a web page nor accepts its answer', async () => {
+    const handleIntercomRequest = jest.fn().mockResolvedValue(answerResponse);
+    const send = await setup(handleIntercomRequest);
+
+    await expect(send(loadRequest, dAppPort)).resolves.toBeUndefined();
+    await expect(send(answerRequest, dAppPort)).resolves.toBeUndefined();
+    expect(handleIntercomRequest).not.toHaveBeenCalled();
+  });
+
+  it('processes a single answer when two windows answer at once', async () => {
+    const handleIntercomRequest = jest.fn().mockResolvedValue(answerResponse);
+    const send = await setup(handleIntercomRequest);
+
+    const answers = await Promise.allSettled([send(answerRequest, popupPort), send(answerRequest, sidebarPort)]);
+
+    expect(answers).toEqual([
+      { status: 'fulfilled', value: answerResponse },
+      { status: 'rejected', reason: new Error(CONFIRMATION_IN_PROGRESS_ERROR_MESSAGE) }
+    ]);
+    expect(handleIntercomRequest).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the user try again after a failed answer', async () => {
+    const handleIntercomRequest = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('Node is down'))
+      .mockResolvedValue(answerResponse);
+    const send = await setup(handleIntercomRequest);
+
+    await expect(send(answerRequest, popupPort)).rejects.toThrow('Node is down');
+    await expect(send(answerRequest, sidebarPort)).resolves.toEqual(answerResponse);
+  });
+
+  it('does not decline the request when its window is closed while the answer is being processed', async () => {
+    const onDecline = jest.fn();
+    const handleIntercomRequest = jest.fn(
+      () => new Promise(resolve => setTimeout(() => resolve(answerResponse), 1000))
     );
+    const addWindowRemovedListener = jest.spyOn(browser.windows.onRemoved, 'addListener').mockClear();
+    const send = await setup(handleIntercomRequest, onDecline);
+    const [[closeWindow]] = addWindowRemovedListener.mock.calls;
 
-    expect(isSameConfirmationClient(confirmPort, getConfirmationClientKey(confirmPort), popupPort)).toBe(false);
+    const answer = send(answerRequest, sidebarPort);
+    closeWindow(1);
+    jest.advanceTimersByTime(1000);
+
+    await expect(answer).resolves.toEqual(answerResponse);
+    expect(onDecline).not.toHaveBeenCalled();
   });
 
-  it('rejects confirmation before the payload client is known', () => {
-    const port = makePort(extensionSender({ documentId: 'doc-1' }));
+  it('declines the request when the answer fails after its window was closed', async () => {
+    const onDecline = jest.fn();
+    const handleIntercomRequest = jest.fn(
+      () => new Promise((_, reject) => setTimeout(() => reject(new Error('Node is down')), 1000))
+    );
+    const addWindowRemovedListener = jest.spyOn(browser.windows.onRemoved, 'addListener').mockClear();
+    const send = await setup(handleIntercomRequest, onDecline);
+    const [[closeWindow]] = addWindowRemovedListener.mock.calls;
 
-    expect(isSameConfirmationClient(undefined, undefined, port)).toBe(false);
+    const answer = send(answerRequest, sidebarPort);
+    closeWindow(1);
+    expect(onDecline).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1000);
+
+    await expect(answer).rejects.toThrow('Node is down');
+    expect(onDecline).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not decline the request when the two minutes run out while the answer is being processed', async () => {
+    const onDecline = jest.fn();
+    const handleIntercomRequest = jest.fn(
+      () => new Promise(resolve => setTimeout(() => resolve(answerResponse), 20_000))
+    );
+    const send = await setup(handleIntercomRequest, onDecline);
+
+    jest.advanceTimersByTime(110_000);
+    const answer = send(answerRequest, popupPort);
+    jest.advanceTimersByTime(20_000);
+
+    await expect(answer).resolves.toEqual(answerResponse);
+    expect(onDecline).not.toHaveBeenCalled();
+  });
+
+  it('declines the request when the answer fails after the two minutes have run out', async () => {
+    const onDecline = jest.fn();
+    const handleIntercomRequest = jest.fn(
+      () => new Promise((_, reject) => setTimeout(() => reject(new Error('Node is down')), 20_000))
+    );
+    const send = await setup(handleIntercomRequest, onDecline);
+
+    jest.advanceTimersByTime(110_000);
+    const answer = send(answerRequest, popupPort);
+    jest.advanceTimersByTime(15_000);
+    expect(onDecline).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(5_000);
+
+    await expect(answer).rejects.toThrow('Node is down');
+    expect(onDecline).toHaveBeenCalledTimes(1);
   });
 });
