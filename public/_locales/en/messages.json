@@ -2222,6 +2222,12 @@
   "fetchingConfirmationDetails": {
     "message": "fetching confirmation details"
   },
+  "confirmationExpiredError": {
+    "message": "This request is no longer active. Close this window and try again from the dApp"
+  },
+  "confirmationInProgressError": {
+    "message": "This request is already being processed in another Temple window"
+  },
   "notIdentified": {
     "message": "Not identified"
   },

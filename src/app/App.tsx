@@ -56,8 +56,6 @@ export const App: FC<Props> = ({ env }) => (
               )}
             </BootAnimation>
           </AwaitFonts>
-
-          <RegisterOpenedWindow />
         </AppProvider>
       </Suspense>
     </DialogsProvider>
@@ -103,6 +101,8 @@ const MainAppContent = () => (
 
 const AppProvider: FC<Props> = ({ children, env }) => (
   <AppEnvProvider {...env}>
+    <RegisterOpenedWindow />
+
     <StoreProvider>
       <Woozie.Provider>
         <TempleProvider>{children}</TempleProvider>

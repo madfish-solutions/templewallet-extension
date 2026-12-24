@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 import { noop } from 'lodash';
 import browser from 'webextension-polyfill';
@@ -11,34 +11,29 @@ import { useThisWindowLocation } from './hooks/use-this-window-location';
 export const RegisterOpenedWindow = () => {
   const { popup, sidebar } = useAppEnv();
   const { data: thisWindowLocation } = useThisWindowLocation();
-  const outOfTabPortRef = useRef<browser.Runtime.Port>(undefined);
+  const thisWindowId = thisWindowLocation?.windowId ?? null;
 
   useEffect(() => {
-    if (!thisWindowLocation) return;
+    if (!(sidebar || popup) || thisWindowId === null) return noop;
 
-    const { windowId: thisWindowId } = thisWindowLocation;
+    let port: browser.Runtime.Port;
 
-    if ((sidebar || popup) && thisWindowId !== null && !outOfTabPortRef.current) {
-      const port = browser.runtime.connect({
+    const connect = () => {
+      port = browser.runtime.connect({
         name: getOutOfTabWindowPortName(thisWindowId, sidebar ? 'sidebar' : 'popup')
       });
-      const pingInterval = setInterval(() => port.postMessage('ping'), 1000);
+      port.onDisconnect.addListener(connect);
+    };
 
-      port.onDisconnect.addListener(() => {
-        clearInterval(pingInterval);
-        outOfTabPortRef.current = undefined;
-      });
-      outOfTabPortRef.current = port;
+    connect();
 
-      return () => {
-        port.disconnect();
-        clearInterval(pingInterval);
-        outOfTabPortRef.current = undefined;
-      };
-    }
+    const pingInterval = setInterval(() => port.postMessage('ping'), 1000);
 
-    return noop;
-  }, [popup, sidebar, thisWindowLocation]);
+    return () => {
+      clearInterval(pingInterval);
+      port.disconnect();
+    };
+  }, [popup, sidebar, thisWindowId]);
 
   return null;
 };
