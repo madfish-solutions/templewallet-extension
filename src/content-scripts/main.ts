@@ -85,6 +85,14 @@ if (window.frameElement === null) {
   sendNewLocation();
 
   setInterval(sendNewLocation, 1000);
+
+  const resendPrerenderedOrRestoredPageLocation = () => {
+    if (document.visibilityState !== 'visible') return;
+
+    oldHref = '';
+    sendNewLocation();
+  };
+  document.addEventListener('visibilitychange', resendPrerenderedOrRestoredPageLocation);
 }
 
 const SENDER = {
