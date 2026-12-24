@@ -125,6 +125,12 @@ const processRequestWithErrorsLogged = (...args: Parameters<typeof processReques
     throw error;
   });
 
+const getSenderPageUrl = ({ sender }: Runtime.Port): string => {
+  const firefoxTopFrameUrl = IS_FIREFOX && sender?.frameId === 0 ? sender.url : undefined;
+
+  return sender?.tab?.url ?? firefoxTopFrameUrl ?? '';
+};
+
 const allowedSilentSignPayloadRegexes = [/^(Tezos Signed Message: ?)?MtPelerin-\d{4}$/];
 
 const processRequest = async (req: TempleRequest, port: Runtime.Port): Promise<TempleResponse | void> => {
@@ -375,7 +381,7 @@ const processRequest = async (req: TempleRequest, port: Runtime.Port): Promise<T
     case TempleMessageType.Acknowledge: {
       let senderOrigin: string;
       try {
-        senderOrigin = new URL(port.sender?.tab?.url ?? '').origin;
+        senderOrigin = new URL(getSenderPageUrl(port)).origin;
       } catch {
         throw new Error('Invalid page request origin');
       }
@@ -422,7 +428,7 @@ const processRequest = async (req: TempleRequest, port: Runtime.Port): Promise<T
     case TempleMessageType.PageRequest: {
       let senderOrigin: string;
       try {
-        senderOrigin = new URL(port.sender?.tab?.url ?? '').origin;
+        senderOrigin = new URL(getSenderPageUrl(port)).origin;
       } catch {
         throw new Error('Invalid page request origin');
       }
