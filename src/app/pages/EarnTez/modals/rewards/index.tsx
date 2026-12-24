@@ -16,6 +16,9 @@ import { useRetryableSWR } from 'lib/swr';
 import { getRewardsStats } from 'lib/temple/front';
 import { AccountForTezos } from 'temple/accounts';
 
+import { LoadError } from '../../components/load-error';
+import { EarnTezSelectors } from '../../selectors';
+
 import { BakingHistoryEntry, BakingHistoryItem } from './baking-history-item';
 
 interface RewardsModalProps {
@@ -27,12 +30,7 @@ interface RewardsModalProps {
 }
 
 export const RewardsModal = memo<RewardsModalProps>(({ account, bakerAddress, chainId, isOpen, onClose }) => (
-  <PageModal
-    title={<T id="rewardsActivity" />}
-    opened={isOpen}
-    onRequestClose={onClose}
-    suspenseLoader={<PageLoader stretch />}
-  >
+  <PageModal title={<T id="rewardsActivity" />} opened={isOpen} onRequestClose={onClose}>
     {isOpen && <PageModalContent account={account} bakerAddress={bakerAddress} chainId={chainId} />}
   </PageModal>
 ));
@@ -116,14 +114,20 @@ const PageModalContent = memo<Omit<RewardsModalProps, 'onClose' | 'isOpen'>>(({ 
     []
   );
 
-  const { data: bakingHistoryInput } = useRetryableSWR(
-    ['baking-history', account.address, bakerAddress, chainId],
-    getBakingHistory,
-    { suspense: true, revalidateOnFocus: false, revalidateOnReconnect: false }
-  );
+  const {
+    data: bakingHistoryInput,
+    error: bakingHistoryError,
+    isValidating: bakingHistoryIsLoading,
+    mutate: updateBakingHistory
+  } = useRetryableSWR(['baking-history', account.address, bakerAddress, chainId], getBakingHistory, {
+    revalidateOnFocus: false,
+    revalidateOnReconnect: false
+  });
 
   const bakingHistory = useMemo(() => {
-    const { rewards, cycles, protocol, setParamsOperations, stories } = bakingHistoryInput!;
+    if (!bakingHistoryInput) return [];
+
+    const { rewards, cycles, protocol, setParamsOperations, stories } = bakingHistoryInput;
 
     const nowDate = new Date();
 
@@ -178,6 +182,18 @@ const PageModalContent = memo<Omit<RewardsModalProps, 'onClose' | 'isOpen'>>(({ 
       };
     });
   }, [bakingHistoryInput]);
+
+  if (!bakingHistoryInput) {
+    return bakingHistoryError ? (
+      <LoadError
+        retrying={bakingHistoryIsLoading}
+        onRetry={() => void updateBakingHistory()}
+        testID={EarnTezSelectors.retryLoadingRewardsButton}
+      />
+    ) : (
+      <PageLoader stretch />
+    );
+  }
 
   return (
     <ScrollView className="p-4 gap-4">

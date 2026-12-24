@@ -13,6 +13,8 @@ export interface TezosDAppSession {
   appMeta: DAppMetadata;
   pkh: string;
   publicKey: string;
+  /** Set when the origin first pairs. Absent on sessions created before this field existed. */
+  pairedAt?: number;
 }
 
 export interface EvmDAppSession {

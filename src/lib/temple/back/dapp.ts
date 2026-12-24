@@ -118,7 +118,8 @@ export async function requestPermission(
               network: req.network,
               appMeta: req.appMeta,
               pkh: accountPublicKeyHash,
-              publicKey: accountPublicKey
+              publicKey: accountPublicKey,
+              pairedAt: dApp ? dApp.pairedAt : Date.now()
             });
             resolve({
               type: TempleDAppMessageType.PermissionResponse,

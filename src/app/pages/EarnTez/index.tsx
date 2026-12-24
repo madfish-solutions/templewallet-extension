@@ -14,6 +14,7 @@ import { useAccountForTezos, useOnTezosBlock, useTezosChainByChainId } from 'tem
 import { isTezosDcpChainId } from 'temple/networks';
 
 import { BakerContent } from './baker-content';
+import { LoadError } from './components/load-error';
 import { DelegationModal } from './modals/delegation';
 import { FinalizeModal } from './modals/finalize';
 import { RewardsModal } from './modals/rewards';
@@ -98,10 +99,28 @@ const EarnTezPageContent = memo<EarnTezPageContentProps>(({ chainId, onBakerAddr
   const accountPkh = account.address;
   const cannotDelegate = account.type === TempleAccountType.WatchOnly;
 
-  const { data: myBakerPkh, mutate: updateBakerPkh } = useDelegate(accountPkh, network, true, false);
+  const {
+    data: myBakerPkh,
+    error: bakerPkhError,
+    isValidating: bakerPkhIsLoading,
+    mutate: updateBakerPkh
+  } = useDelegate(accountPkh, network, false, false);
   useEffect(() => void (myBakerPkh !== undefined && onBakerAddress(myBakerPkh)), [myBakerPkh, onBakerAddress]);
 
   useOnTezosBlock(network, () => void updateBakerPkh());
+
+  if (myBakerPkh === undefined) {
+    return bakerPkhError ? (
+      <LoadError
+        text={bakerPkhError.message}
+        retrying={bakerPkhIsLoading}
+        onRetry={() => void updateBakerPkh()}
+        testID={EarnTezSelectors.retryLoadingBakerButton}
+      />
+    ) : (
+      <PageLoader stretch />
+    );
+  }
 
   return (
     <>

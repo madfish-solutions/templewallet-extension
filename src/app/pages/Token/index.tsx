@@ -1,4 +1,4 @@
-import React, { FC, memo, useLayoutEffect, useMemo } from 'react';
+import React, { FC, memo, Suspense, useLayoutEffect, useMemo } from 'react';
 
 import { isDefined } from '@rnw-community/shared';
 
@@ -13,18 +13,24 @@ import { useMainnetTokensScamlistSelector } from 'app/store/tezos/assets/selecto
 import { ActivityListContainer, EvmActivityList, TezosActivityList } from 'app/templates/activity';
 import { DepositModal } from 'app/templates/DepositModal';
 import { ExploreActionButtonsBar } from 'app/templates/ExploreActionButtons';
+import { KoloCardWidgetModal } from 'app/templates/KoloCard/KoloCardWidgetModal';
 import { isTezAsset, TEMPLE_TOKEN_SLUG } from 'lib/assets';
 import { EVM_TOKEN_SLUG } from 'lib/assets/defaults';
+import { ETHEREUM_APR } from 'lib/constants';
+import { T } from 'lib/i18n';
 import { useEvmCategorizedAssetMetadata, useCategorizedTezosAssetMetadata } from 'lib/metadata';
-import { ETHEREUM_HOODI_CHAIN_ID, ETHEREUM_MAINNET_CHAIN_ID } from 'lib/temple/types';
+import { ETHEREUM_HOODI_CHAIN_ID, ETHEREUM_MAINNET_CHAIN_ID, TEZOS_MAINNET_CHAIN_ID } from 'lib/temple/types';
 import { useBooleanState } from 'lib/ui/hooks';
 import { HistoryAction, navigate, useLocation } from 'lib/woozie';
 import { TempleChainKind } from 'temple/types';
 
 import { EvmAssetBanner, TezosAssetBanner } from './AssetBanner';
+import { CardReadyIntroModal } from './CardReadyIntroModal';
 import { EvmInfoModalContent, TezosInfoModalContent } from './InfoModal';
 import { EvmPageTitle, TezosPageTitle } from './PageTitle';
+import { PromoTag } from './PromoTag';
 import { ScamTokenAlert } from './ScamTokenAlert';
+import { TokenPageSelectors } from './selectors';
 
 interface Props {
   chainKind: string;
@@ -66,6 +72,9 @@ const TezosTokenPage: FC<TezosTokenPageProps> = ({ chainId, assetSlug }) => {
 
   const [infoModalOpen, setInfoModalOpen, setInfoModalClosed] = useBooleanState(false);
   const [depositModalOpened, openDepositModal, closeDepositModal] = useBooleanState(false);
+  const [cryptoCardModalOpened, openCryptoCardModal, closeCryptoCardModal] = useBooleanState(false);
+
+  const isCardReadyAsset = isTezAsset(assetSlug) && chainId === TEZOS_MAINNET_CHAIN_ID;
 
   const assetMetadata = useCategorizedTezosAssetMetadata(assetSlug, chainId);
 
@@ -91,7 +100,19 @@ const TezosTokenPage: FC<TezosTokenPageProps> = ({ chainId, assetSlug }) => {
       <PageLayout {...pageProps} contentPadding={false}>
         <div className="flex flex-col p-4 gap-y-3 bg-background">
           {showScamTokenAlert && <ScamTokenAlert isCollectible={false} tezosChainId={chainId} assetSlug={assetSlug} />}
-          <TezosAssetBanner chainId={chainId} assetSlug={assetSlug} />
+          <TezosAssetBanner
+            chainId={chainId}
+            assetSlug={assetSlug}
+            tag={
+              isCardReadyAsset && (
+                <PromoTag
+                  label={<T id="cardReady" />}
+                  onClick={openCryptoCardModal}
+                  testID={TokenPageSelectors.cardReadyTag}
+                />
+              )
+            }
+          />
 
           <ExploreActionButtonsBar
             chainKind={TempleChainKind.Tezos}
@@ -112,6 +133,12 @@ const TezosTokenPage: FC<TezosTokenPageProps> = ({ chainId, assetSlug }) => {
       </PageLayout>
 
       <DepositModal chainKind={TempleChainKind.Tezos} opened={depositModalOpened} onRequestClose={closeDepositModal} />
+      {isCardReadyAsset && (
+        <Suspense fallback={null}>
+          <KoloCardWidgetModal opened={cryptoCardModalOpened} onRequestClose={closeCryptoCardModal} />
+          <CardReadyIntroModal onOpenCardClick={openCryptoCardModal} />
+        </Suspense>
+      )}
     </>
   );
 };
@@ -151,7 +178,20 @@ const EvmTokenPage: FC<EvmTokenPageProps> = ({ chainId, assetSlug }) => {
 
       <PageLayout {...pageProps} contentPadding={false}>
         <div className="flex flex-col p-4 gap-y-3 bg-background">
-          <EvmAssetBanner chainId={chainId} assetSlug={assetSlug} />
+          <EvmAssetBanner
+            chainId={chainId}
+            assetSlug={assetSlug}
+            tag={
+              additionalButtonType === 'earn-eth' && (
+                <PromoTag
+                  label={`${ETHEREUM_APR}% APR`}
+                  to="/earn-eth"
+                  testID={TokenPageSelectors.earnTag}
+                  testIDProperties={{ assetSlug }}
+                />
+              )
+            }
+          />
 
           <ExploreActionButtonsBar
             chainKind={TempleChainKind.EVM}

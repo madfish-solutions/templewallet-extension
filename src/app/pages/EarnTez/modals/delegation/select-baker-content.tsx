@@ -30,6 +30,7 @@ import {
 import { TezosNetworkEssentials } from 'temple/networks';
 
 import { BakerCard } from '../../components/baker-card';
+import { LoadError } from '../../components/load-error';
 import { getBakerAddress } from '../../utils';
 
 import { getRawDelegationEstimate, isRpcUnregisteredDelegateError } from './estimate-delegation';
@@ -53,7 +54,13 @@ const sponsoredBakersAddresses = [TEMPLE_BAKER_ADDRESS, EVERSTAKE_BAKER_ADDRESS,
 
 export const SelectBakerContent = memo<SelectBakerContentProps>(({ account, bakerPkh, network, onSelect }) => {
   const accountPkh = account.address;
-  const knownBakers = useKnownBakers(network.chainId, true);
+  const {
+    knownBakers,
+    isLoading: knownBakersAreLoading,
+    loadFailed: knownBakersLoadFailed,
+    isRetrying: knownBakersAreRetrying,
+    retry: retryKnownBakers
+  } = useKnownBakers(network.chainId);
   const [searchValue, setSearchValue] = useState('');
   const [debouncedSearchValue] = useDebounce(searchValue, 300);
   const [sortField, setSortField] = useState(BakersSortField.Delegated);
@@ -141,6 +148,8 @@ export const SelectBakerContent = memo<SelectBakerContentProps>(({ account, bake
     [isUnknownBaker, resolvedAddress, sortedKnownBakers]
   );
 
+  if (knownBakersAreLoading) return <PageLoader stretch text={t('bakersAreLoading')} />;
+
   return (
     <FadeTransition>
       <div className={clsx('flex px-4 pt-4 pb-3 gap-x-2', !topEdgeVisible && 'shadow-bottom')}>
@@ -179,7 +188,15 @@ export const SelectBakerContent = memo<SelectBakerContentProps>(({ account, bake
             <Alert className="mb-10" type="info" description={<T id="customBakerNotFoundAlert" />} closable={false} />
           )}
           <div className="flex-1 flex justify-center items-center">
-            <EmptyState forSearch />
+            {knownBakersLoadFailed ? (
+              <LoadError
+                retrying={knownBakersAreRetrying}
+                onRetry={retryKnownBakers}
+                testID={DelegationModalSelectors.retryLoadingBakersButton}
+              />
+            ) : (
+              <EmptyState forSearch />
+            )}
           </div>
         </div>
       )}

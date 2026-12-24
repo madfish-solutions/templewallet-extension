@@ -136,13 +136,17 @@ export const store = createStore<StoreState>({
     ...state,
     windowsWithSidebars: state.windowsWithSidebars.filter(prevWindowId => prevWindowId !== windowId)
   }))
-  .on(tabOriginUpdated, (state, { tabId, origin }) => ({
-    ...state,
-    tabsOrigins: {
-      ...state.tabsOrigins,
-      [tabId]: origin
-    }
-  }));
+  .on(tabOriginUpdated, (state, { tabId, origin }) =>
+    state.tabsOrigins[tabId] === origin
+      ? state
+      : {
+          ...state,
+          tabsOrigins: {
+            ...state.tabsOrigins,
+            [tabId]: origin
+          }
+        }
+  );
 
 /**
  * Helpers

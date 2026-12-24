@@ -15,6 +15,12 @@ export interface PatchedHistory extends History {
   position: number;
 }
 
+declare global {
+  interface Window {
+    navigation?: { canGoBack: boolean; back: EmptyFn };
+  }
+}
+
 type HistoryListener = () => void;
 
 const listeners = new Set<HistoryListener>();
@@ -50,12 +56,12 @@ export function changeState(action: HistoryAction.Push | HistoryAction.Replace, 
   }
 }
 
-function go(delta: number) {
-  window.history.go(delta);
-}
-
 export function goBack() {
-  go(-1);
+  if (window.navigation?.canGoBack) {
+    window.navigation.back();
+  } else {
+    window.history.back();
+  }
 }
 
 export function createUrl(pathname: string = HOME_PAGE_PATH, search: string = '', hash: string = ''): string {
