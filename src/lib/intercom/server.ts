@@ -1,6 +1,6 @@
 import browser, { Runtime } from 'webextension-polyfill';
 
-import { serealizeError } from './helpers';
+import { serealizeError, UNHANDLED_REQUEST_ERROR_MESSAGE } from './helpers';
 import { MessageType, RequestMessage, ResponseMessage, ErrorMessage, SubscriptionMessage } from './types';
 
 type ReqHandler = (payload: any, port: Runtime.Port) => Promise<any>;
@@ -56,6 +56,7 @@ export class IntercomServer {
         try {
           for (const handler of this.reqHandlers) {
             const data = await handler(msg.data, port);
+            // undefined: this handler did not take the request. null: handled, no reply payload.
             if (data !== undefined) {
               this.send(port, {
                 type: MessageType.Res,
@@ -67,7 +68,7 @@ export class IntercomServer {
             }
           }
 
-          throw new Error('Not Found');
+          throw new Error(UNHANDLED_REQUEST_ERROR_MESSAGE);
         } catch (err: any) {
           this.send(port, {
             type: MessageType.Err,

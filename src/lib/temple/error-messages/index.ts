@@ -7,6 +7,7 @@ import { AlchemyRpcError } from 'lib/apis/temple/endpoints/evm/alchemy-wallet';
 import { IntercomError } from 'lib/intercom/helpers';
 
 import { getHumanAlchemyErrorMessage } from './alchemy';
+import { getConfirmationErrorMessage } from './confirmation';
 import { getHumanEvmErrorMessage, isSerializedViemError } from './evm';
 import { ERROR_MESSAGES } from './messages';
 import { getHumanTezosErrorMessage, isSerializedDryRunError } from './tezos';
@@ -17,6 +18,9 @@ import { getHumanTezosErrorMessage, isSerializedDryRunError } from './tezos';
  * @returns A human-readable error message
  */
 export function getHumanErrorMessage(error: unknown): string {
+  const confirmationErrorMessage = getConfirmationErrorMessage(error);
+  if (confirmationErrorMessage) return confirmationErrorMessage;
+
   try {
     if (error instanceof AlchemyRpcError) {
       return getHumanAlchemyErrorMessage(error);
