@@ -392,7 +392,7 @@ export class TempleWeb3Provider extends EventEmitter {
           args,
           origin: globalThis.origin,
           chainId: this.chainId,
-          iconUrl: await this.getIconUrl(document?.head),
+          iconUrl: await this.getIconUrl(document?.head).catch(() => undefined),
           requestId,
           providers: this.isEIP6963 ? undefined : otherProviders
         }

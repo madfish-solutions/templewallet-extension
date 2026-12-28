@@ -34,7 +34,7 @@ import {
 import { getPendingConfirmationId, resetPendingConfirmationId } from 'temple/front/pending-confirm';
 import { TempleChainKind } from 'temple/types';
 
-import { CLOSURE_STORAGE_KEY, getShouldBeLockedOnStartup } from './lock';
+import { getShouldBeLockedOnStartup, recordActivity, requestLock, useAutoLock } from './lock';
 import { useStorage } from './storage';
 
 interface Confirmation {
@@ -51,11 +51,6 @@ const STARTUP_LOCK_WAIT_MS = 5_000;
  * render, and React discards hook state when a component suspends before committing.
  */
 let startupLockPromise: Promise<void> | null = null;
-
-async function requestLock(): Promise<void> {
-  const res = await makeIntercomRequest({ type: TempleMessageType.LockRequest });
-  assertResponse(res.type === TempleMessageType.LockResponse);
-}
 
 const sendStartupLock = (): void => {
   if (startupLockPromise) return;
@@ -180,6 +175,8 @@ export const [TempleClientProvider, useTempleClient] = constate(() => {
   const locked = status === TempleStatus.Locked;
   const ready = status === TempleStatus.Ready && !suppressReady;
 
+  useAutoLock(status === TempleStatus.Ready);
+
   const [walletsSpecs, setWalletsSpecs] = useStorage<StringRecord<WalletSpecs>>(WALLETS_SPECS_STORAGE_KEY, {});
 
   const [customTezosNetworks, customEvmNetworks] = useMemo(
@@ -204,12 +201,13 @@ export const [TempleClientProvider, useTempleClient] = constate(() => {
   }, []);
 
   const unlock = useCallback(async (password: string) => {
+    recordActivity();
+
     const res = await request({
       type: TempleMessageType.UnlockRequest,
       password
     });
     assertResponse(res.type === TempleMessageType.UnlockResponse);
-    localStorage.removeItem(CLOSURE_STORAGE_KEY);
   }, []);
 
   const lock = useCallback(() => requestLock(), []);
