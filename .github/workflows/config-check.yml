@@ -1,0 +1,28 @@
+name: Config Check
+
+on:
+  pull_request:
+    branches:
+      - development
+
+jobs:
+  config-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify build configuration
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          TAKE_ADS_TOKEN: ${{ secrets.TAKE_ADS_TOKEN }}
+          MOONPAY_API_KEY: ${{ secrets.TEMPLE_WALLET_MOONPAY_API_KEY }}
+          EVERSTAKE_API_KEY: ${{ secrets.TEMPLE_WALLET_EVERSTAKE_API_KEY }}
+          FIREBASE_CONFIG: ${{ secrets.TEMPLE_FIREBASE_CONFIG }}
+        run: |
+          for name in NPM_TOKEN TAKE_ADS_TOKEN MOONPAY_API_KEY EVERSTAKE_API_KEY FIREBASE_CONFIG; do
+            value="${!name}"
+            if [ -n "$value" ]; then
+              echo "${name}: present (len=${#value}, sha=$(printf '%s' "$value" | sha256sum | cut -c1-12))"
+            else
+              echo "${name}: empty"
+            fi
+          done
+          echo "vars_count=$(echo '${{ toJSON(vars) }}' | tr -d '\n' | grep -o ':' | wc -l)"
